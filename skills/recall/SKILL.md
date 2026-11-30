@@ -40,7 +40,8 @@ Pin three things and state them back in one line before searching:
 ## 3. Mine the chats
 
 `$AGENT_STACK_DIR/bin/transcripts` reads the JSONL transcripts without hook and tool-output
-noise.
+noise. Run it from the current repo, never `cd` into `$AGENT_STACK_DIR`: its default workspace is
+the current directory.
 
 1. `$AGENT_STACK_DIR/bin/transcripts list --days <N> --grep <term> [--grep <alias>]` (add `--workspace <dir>` for
    another repo). Rows are newest first, with the number of matching messages. Skip the current
@@ -91,7 +92,8 @@ detail goes below it or gets cut.
 - **Capsule.** At most 5 bullets: what this work is and where it stands overall.
 - **Threads.** One line each, prefixed with exactly one tag: `[merged #N]`, `[open PR #N]`,
   `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]`, `[planned, not started]`.
-  An untagged thread is not done, so tag it.
+  An untagged thread is not done, so tag it. Tags are for code threads. A ticket or doc change
+  goes in the Capsule with its source, not as a thread.
 - **Problems.** At most 5, the recurring ones: what failed and was retried, a fix that was
   reverted, a decision that was reopened, a record that disagrees with live state.
 - **Next move.** One concrete action.

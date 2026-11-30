@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/zaku-stack.jpg" alt="agent-stack" width="480"></p>
 
-Inspired by Poteto's pstack, and built to fit work spread across many different repos, agent-stack
+Inspired by Poteto's [pstack](https://github.com/cursor/plugins/tree/main/pstack), and built to fit work spread across many different repos, agent-stack
 helps engineers implement faster, understand their codebases better, and trust their agents more.
 The guiding rule is KISS (Keep It So Simple).
 

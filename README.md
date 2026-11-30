@@ -183,7 +183,7 @@ checkout path; `@` imports do not expand environment variables):
 - `agent-stack.md` tells agents how to resolve `$AGENT_STACK_DIR`. Keep it.
 - `decision-authority.md` is what the agent decides on its own versus asks you.
 - `personal.md` holds my preferences (replies in Vietnamese, the vault, no agent attribution lines
-  in commits). Edit it or leave it out.
+  in commits). Edit it or leave it out. Other Vietnamese parts are listed under [Language](#language).
 
 ### 5. Register your repos
 
@@ -246,6 +246,33 @@ bin/check-task draft.md --template jira # lint a Jira description saved to a fil
 bin/runlog stats                        # runs, failures and who decided what, per skill
 bin/transcripts list --grep "csv"       # past chats in this workspace mentioning csv
 ```
+
+## Language
+
+The stack is written in English, except the parts below, which are in Vietnamese because that is
+my working language. To use another language, change them together:
+
+| Part | Where | Note |
+| --- | --- | --- |
+| Chat replies | `rules/personal.md`, "Communication language" | Change the language name. |
+| Explanations | `skills/how/SKILL.md` (subagent brief: "Write in Vietnamese"), `skills/teach/SKILL.md` (section 5 and its examples) | Change the language and the example sentences. |
+| GitHub issue | `templates/issue.md` | Headings are checked by `bin/check-task`. |
+| Epic | `templates/epic.md` | Headings are named in `brainstorm`, `breakdown`, `write-task`. |
+| Pull request | `templates/pull_request.md` | Placeholder text only. |
+| Task lint | `bin/check-task`, `github` case | `required=(...)` headings, words that mark an open decision (`đề xuất`, `chưa chốt`), words banned in an AC (`hoặc`, `nếu`, `tuỳ`). The English words in those lists already apply. |
+
+The Jira templates (`issue.jira.md`, `bug.jira.md`) are already in English.
+
+Template headings are a contract between the templates, the skills and `bin/check-task`. When you
+rename one (for example `## Mục tiêu` to `## Goal`), rename it everywhere it appears:
+
+```sh
+grep -rn 'Mục tiêu\|Hiện trạng\|Quyết định đã chốt\|Phạm vi file\|Điều kiện xong\|Phương án\|Câu hỏi mở\|Issue con' \
+  skills agents bin templates
+```
+
+Then lint a filled-in issue with `bin/check-task <file> --template github` to confirm the headings
+still match.
 
 ## Changing the stack
 

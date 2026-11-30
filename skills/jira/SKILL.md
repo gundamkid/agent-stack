@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Read, comment on, edit and transition Jira issues through the official `claude.ai Atlassian MCP` server. Use when the user gives a Jira key (e.g. PROJ-5284) or a *.atlassian.net/browse URL, asks for the context of a ticket, its linked issues, or wants to comment on, edit, move or assign a ticket. Not for Confluence pages (separate skill).
+description: Read, comment on, edit and transition Jira issues through the official `claude.ai Atlassian MCP` server. Use when the user gives a Jira key (e.g. PROJ-5284) or a *.atlassian.net/browse URL, asks for the context of a ticket, its linked issues, or wants to comment on, edit, move or assign a ticket. Not for reading Confluence pages (why and recall do that).
 ---
 
 # Jira
@@ -24,7 +24,7 @@ Every call needs `cloudId`.
    - `discover` "get jira issue remote links" for external links (PRs, Confluence, Figma, docs).
 3. Links found inside the description or comments:
    - Jira URL or key: read it as above.
-   - Confluence URL: report the link and leave it to the confluence skill; do not read it here.
+   - Confluence URL: list it, do not read it here. A repo whose docs live in Confluence (registry `vault:` is a URL) is read by `why` and `recall`.
    - Other URLs (Figma, Bitbucket PR): list them, do not open them unless asked.
 4. Summarize for the user: goal, acceptance criteria, status, assignee, linked issues, open questions from comments. Quote the key from each linked issue.
 
@@ -47,5 +47,5 @@ The official Atlassian MCP may not expose a tool to add or remove a reaction (em
 ## Out of scope for now
 
 - Writing a task or bug ticket from a template: use `write-task` (the `task-writer` agent drafts it, lints it and posts it after approval).
-- Confluence pages (separate skill).
+- Reading Confluence pages: `why` and `recall` do it through the repo's `vault:` URL.
 - Issue links creation, worklogs: operations exist (find them via `discover`) but are not part of this skill yet; ask before using.

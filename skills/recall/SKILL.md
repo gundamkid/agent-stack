@@ -42,11 +42,11 @@ Pin three things and state them back in one line before searching:
 `$AGENT_STACK_DIR/bin/transcripts` reads the JSONL transcripts without hook and tool-output
 noise.
 
-1. `bin/transcripts list --days <N> --grep <term> [--grep <alias>]` (add `--workspace <dir>` for
+1. `$AGENT_STACK_DIR/bin/transcripts list --days <N> --grep <term> [--grep <alias>]` (add `--workspace <dir>` for
    another repo). Rows are newest first, with the number of matching messages. Skip the current
    chat (marked `(active)`) and chats whose matches are only incidental.
 2. One to three matching chats => read them yourself:
-   `bin/transcripts show <session> --grep <term> --context 3`. Widen `--context` or drop `--grep`
+   `$AGENT_STACK_DIR/bin/transcripts show <session> --grep <term> --context 3`. Widen `--context` or drop `--grep`
    only for the part that needs it.
 3. More than three => one `general-purpose` subagent per slice of chats, `model: haiku`, run in
    parallel. Brief each with the scope, the `show` command and this return schema, one block per
@@ -68,8 +68,8 @@ no entry => the repo's `## Agent` section), then read:
   Bitbucket through the Atlassian MCP).
 - **Docs source.** `vault:` path => the epic, its `D<n>` decisions, `decisions-log.md`, resume
   notes under `$VAULT_ROOT/<vault>`. URL => Confluence through the Atlassian MCP.
-- **Run log.** `bin/runlog show <run>` for the run ids that match the topic (`grep -i <term>` on the
-  file from `bin/runlog path`): steps that failed, gate verdicts, decisions and who made them.
+- **Run log.** `$AGENT_STACK_DIR/bin/runlog show <run>` for the run ids that match the topic (`grep -i <term>` on the
+  file from `$AGENT_STACK_DIR/bin/runlog path`): steps that failed, gate verdicts, decisions and who made them.
 - **Memory.** `~/.claude*/projects/<slug>/memory/` files on the topic. Often stale: a claim from
   memory goes into the brief only after step 5 confirms it.
 

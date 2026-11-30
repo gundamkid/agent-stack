@@ -26,7 +26,7 @@ Run on a strong model. The user is in the loop: this skill is a conversation, no
 
 ### 1. Load context
 
-Read the repo's entry in `~/projects/agent-stack/registry/repos.yaml`, then:
+Read the repo's entry in `$AGENT_STACK_DIR/registry/repos.yaml`, then:
 
 - Vault: `epics/`, `decisions-log.md` for anything on the topic. A past decision against the idea
   is evidence: show it.
@@ -93,7 +93,7 @@ checked (a command, a measurement, a screenshot). "Better", "faster", "nicer" ar
 - **Single task** (one PR, no child issues): a decisions block in the reply: goal, done condition,
   measured current state, decisions closed with reasons, out of scope, evidence (commands, results,
   screenshot and prototype paths).
-- **Bigger:** an epic doc from `~/projects/agent-stack/templates/epic.md` at
+- **Bigger:** an epic doc from `$AGENT_STACK_DIR/templates/epic.md` at
   `$VAULT_ROOT/<vault>/epics/<slug>.md`, `status: discuss`. Fill **Phương án** from step 5,
   **Quyết định đã chốt** from the user's answers. Leave **Issue con** to `breakdown`.
   `VAULT_ROOT` unset or the folder missing => say so and give the doc in the reply instead; never
@@ -108,7 +108,7 @@ stays open: say so and stop; do not hand a guess to `write-task`.
 
 ## Log
 
-One row per step with `~/projects/agent-stack/bin/runlog add` (run id
+One row per step with `$AGENT_STACK_DIR/bin/runlog add` (run id
 `<YYYYMMDD>-brainstorm-<slug>`). `fail` on step 5 = a question you asked the user that an
 experiment could have answered, or a decision the user reopened later. The `gate` row records the
 user's verdict on the decisions.

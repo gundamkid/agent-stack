@@ -27,7 +27,7 @@ write the issues.
 
 The epic doc (`$VAULT_ROOT/<vault>/epics/<slug>.md`: goal, done condition, decisions) or the
 oversized issue. An issue with no epic => this work needs an epic doc first; create it from
-`~/projects/agent-stack/templates/epic.md` with the issue's goal and decisions, `status: discuss`.
+`$AGENT_STACK_DIR/templates/epic.md` with the issue's goal and decisions, `status: discuss`.
 Trace the code the work touches (CodeGraph when `.codegraph/` exists) to find the seams: which
 layers, which contracts between them, what already exists.
 
@@ -77,7 +77,7 @@ The user approves the list (and the epic, if it is still `discuss`). Then run `w
 ## Log
 
 Runs in the `task-writer` agent (`breakdown` mode) or the main thread. One row per step with
-`~/projects/agent-stack/bin/runlog add` (run id `<YYYYMMDD>-breakdown-<slug>`). The main thread
+`$AGENT_STACK_DIR/bin/runlog add` (run id `<YYYYMMDD>-breakdown-<slug>`). The main thread
 adds the `gate` row with the user's verdict and the number of units changed.
 
 Every choice made during the run also gets a `decision` row: `agent` when you settled it yourself

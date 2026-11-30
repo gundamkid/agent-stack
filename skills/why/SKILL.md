@@ -15,7 +15,7 @@ Read-only: never edit, comment, transition or post anything.
 
 ## 1. Locate the sources
 
-Read the repo's entry in `~/projects/agent-stack/registry/repos.yaml` (match `path:` or `name:`).
+Read the repo's entry in `$AGENT_STACK_DIR/registry/repos.yaml` (match `path:` or `name:`).
 No entry => read the repo's `## Agent` section in `CLAUDE.md` / `AGENTS.md`. Use:
 
 - `forge:` + `remote:` => where PRs live (`gh` for GitHub, the Atlassian MCP for Bitbucket).

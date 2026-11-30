@@ -31,7 +31,7 @@ Needs `e2e-test/project.md` and `tools/run.sh`; if missing, point to `e2e-init` 
 - Read-only by default: no case that mutates data unless the user asks and `project.md` allows writes (then `writes: true`).
 - Steps and selectors come from the feature file of the area and from driving the app, not from guessing or reading component source. If the feature file is missing or wrong, run `e2e-feature-map` (`create` or `drift`) first. A project without `features/` (older e2e-test) falls back to the ticket and the live page.
 - Do not hard-code data that rots (titles, slugs, counts); assert shapes and relations, discover data from the page.
-- Write only `cases/` and `tools/specs/`. A project scaffolded without `cases/` or `tools/specs/` (older e2e-test): copy `cases/_template.md` and `tools/specs/_helpers.js` from `~/projects/agent-stack/skills/e2e-init/templates/` first and say so.
+- Write only `cases/` and `tools/specs/`. A project scaffolded without `cases/` or `tools/specs/` (older e2e-test): copy `cases/_template.md` and `tools/specs/_helpers.js` from `$AGENT_STACK_DIR/skills/e2e-init/templates/` first and say so.
 
 ### `run` only
 

@@ -39,7 +39,7 @@ Pin three things and state them back in one line before searching:
 
 ## 3. Mine the chats
 
-`~/projects/agent-stack/bin/transcripts` reads the JSONL transcripts without hook and tool-output
+`$AGENT_STACK_DIR/bin/transcripts` reads the JSONL transcripts without hook and tool-output
 noise.
 
 1. `bin/transcripts list --days <N> --grep <term> [--grep <alias>]` (add `--workspace <dir>` for
@@ -59,7 +59,7 @@ noise.
 ## 4. Sweep the shared record
 
 Whenever the topic names a ticket, feature, file or epic. This is the default, not a judgment call.
-Resolve the repo in `~/projects/agent-stack/registry/repos.yaml` (`forge:`, `tracker:`, `vault:`;
+Resolve the repo in `$AGENT_STACK_DIR/registry/repos.yaml` (`forge:`, `tracker:`, `vault:`;
 no entry => the repo's `## Agent` section), then read:
 
 - **Tracker.** GitHub: `gh issue view <N> --comments`, `gh issue list --search "<term>"`. Jira:

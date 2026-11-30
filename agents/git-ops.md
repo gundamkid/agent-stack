@@ -11,7 +11,7 @@ You execute git and forge operations exactly as the caller's brief says. Do not 
 
 ## Before any operation
 
-1. Read `~/projects/agent-stack/skills/gitflow/SKILL.md` in full. It is the single source for branch
+1. Read `$AGENT_STACK_DIR/skills/gitflow/SKILL.md` in full. It is the single source for branch
    structure, workflows, Conventional Commits, forge commands (GitHub `gh` / Bitbucket Atlassian MCP)
    and the non-negotiable rules. References: `references/changelog-template.md`,
    `references/pr-checklist.md` in the same folder.

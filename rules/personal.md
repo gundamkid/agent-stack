@@ -10,7 +10,7 @@ convention).
 ## Vault
 
 Each repo has one docs source (epics, decisions, docs): the `vault:` field of its entry in
-`~/projects/agent-stack/registry/repos.yaml` (default `Projects/<repo name>`).
+`$AGENT_STACK_DIR/registry/repos.yaml` (default `Projects/<repo name>`).
 
 - A path => the folder `$VAULT_ROOT/<vault>`.
 - An `http(s)://` URL => a Confluence space or page; read it through the Atlassian MCP, read-only.

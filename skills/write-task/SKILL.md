@@ -41,7 +41,7 @@ edits. The main thread never posts the issue itself.
 
 ### 1. Read the source
 
-Resolve the repo from `~/projects/agent-stack/registry/repos.yaml` (tracker, vault). Read the
+Resolve the repo from `$AGENT_STACK_DIR/registry/repos.yaml` (tracker, vault). Read the
 source verbatim: the epic doc (must be `status: approved`), the decisions block, or the bug evidence
 (what was observed, where, how to reproduce). Not approved, or decisions missing => hard rule 1.
 Rewriting an existing issue => also read its current body and every comment verbatim (Jira:
@@ -67,9 +67,9 @@ Fill the template into a file in the scratch directory:
 
 | Tracker | Work | Template | `check-task --template` |
 |---|---|---|---|
-| GitHub | any | `~/projects/agent-stack/templates/issue.md` | `github` |
-| Jira | task, story | `~/projects/agent-stack/templates/issue.jira.md` | `jira` |
-| Jira | bug with observed evidence | `~/projects/agent-stack/templates/bug.jira.md` | `jira-bug` |
+| GitHub | any | `$AGENT_STACK_DIR/templates/issue.md` | `github` |
+| Jira | task, story | `$AGENT_STACK_DIR/templates/issue.jira.md` | `jira` |
+| Jira | bug with observed evidence | `$AGENT_STACK_DIR/templates/bug.jira.md` | `jira-bug` |
 
 Jira: **Epic** is the `Related to <KEY | none>` line, **Hiện trạng** goes in Problem Statement (bug:
 Actual Behavior), **Quyết định đã chốt** in Proposed Solution, **Phạm vi file** and **Verify** in
@@ -117,7 +117,7 @@ then write one issue per unit.
 
 ### 8. Lint
 
-`~/projects/agent-stack/bin/check-task <draft file> --template <t>` (`<t>` from the step 4 table)
+`$AGENT_STACK_DIR/bin/check-task <draft file> --template <t>` (`<t>` from the step 4 table)
 must print PASS. Fix every line it lists.
 
 ### 9. Gate, then post
@@ -154,7 +154,7 @@ Add or update the row in the epic's **Issue con** table (file write).
 
 ## Log
 
-One row per step with `~/projects/agent-stack/bin/runlog add` (run id
+One row per step with `$AGENT_STACK_DIR/bin/runlog add` (run id
 `<YYYYMMDD>-write-task-<slug>`, same id in `task` and `post`). A step that found a problem is
 `fail` even when fixed in the same run; the fix is a second row. The main thread adds the `gate`
 row (`approved` / `edited` / `rejected`, with the number of AC changed) and, when the task is later

@@ -22,7 +22,7 @@ Fetch the issue body and every comment **verbatim**, plus the Project item (Stat
 Do NOT run `read-task` Step 3 and do NOT show the user a separate issue summary. The summary is folded into the plan in Step 3a. Only speak up here if a gate trips.
 
 Extra gates:
-- Run `<agent-stack>/bin/check-task <N> --repo <owner/repo>` (`<agent-stack>` = the repo this skill resolves into, two levels above its real path). FAIL => show the listed violations and ask the user to fix the issue (or rewrite it from `<agent-stack>/templates/issue.md`) before coding. PASS => no question. An issue written before the template (no `## AC` / `## Verify` headings) => say so in one line and fall back to the generic AC gate.
+- Run `$AGENT_STACK_DIR/bin/check-task <N> --repo <owner/repo>`. FAIL => show the listed violations and ask the user to fix the issue (or rewrite it from `$AGENT_STACK_DIR/templates/issue.md`) before coding. PASS => no question. An issue written before the template (no `## AC` / `## Verify` headings) => say so in one line and fall back to the generic AC gate.
 - Size/Estimate: only if the Project has both fields and they are empty, follow `read-task` Step 4 (propose, wait for approval). If the fields do not exist, skip silently.
 
 ## Step 2 — Branch
@@ -47,7 +47,7 @@ When every AC is verified (or `needs human`) and the commits are made, push and 
 
 1. Run the PR checklist from `SKILL.md` Step 5 with target `develop`.
 2. Push the feature branch (normal, no force).
-3. `gh pr create --base develop`. Title `type(scope): summary`. Body: fill `<agent-stack>/templates/pull_request.md` (or the repo's `.github/pull_request_template.md` when present; same headings). `Refs #N` (use `Closes #N` only if the user says merging should close the issue). `## Why` quotes the epic goal from the issue's `## Epic` verbatim (no epic => the issue's goal). `## AC` is the 4a checklist with `needs human` items listed. `## Decisions` lists every decide-and-log choice made during the work, one line each, or `none`.
+3. `gh pr create --base develop`. Title `type(scope): summary`. Body: fill `$AGENT_STACK_DIR/templates/pull_request.md` (or the repo's `.github/pull_request_template.md` when present; same headings). `Refs #N` (use `Closes #N` only if the user says merging should close the issue). `## Why` quotes the epic goal from the issue's `## Epic` verbatim (no epic => the issue's goal). `## AC` is the 4a checklist with `needs human` items listed. `## Decisions` lists every decide-and-log choice made during the work, one line each, or `none`.
 4. Do not merge, do not delete the branch, do not change Status.
 
 ### 5b. Watch CI (main thread)
@@ -94,7 +94,7 @@ Before merging, all three must hold. One fails => do not merge; say which and le
 
 Merge with one `git-ops` brief: confirm lines 1 and 2 itself and stop if either fails, then `gh pr merge <n> --merge` (no squash, no branch delete). Continue with Step 6 and tell the user in one line that the PR was merged on the reviewer's approval.
 
-Log with `~/projects/agent-stack/bin/runlog add <run> <actor> <repo> ship decision agent "<what>" "<evidence>"`: one row per nit (`scope: fixed nit <summary>` or `scope: dropped nit <summary>, <reason>`) and one for the merge (`scope: merged PR #<n> on approval`, evidence = head sha). A merge the user later reverts gets a `reversed` row.
+Log with `$AGENT_STACK_DIR/bin/runlog add <run> <actor> <repo> ship decision agent "<what>" "<evidence>"`: one row per nit (`scope: fixed nit <summary>` or `scope: dropped nit <summary>, <reason>`) and one for the merge (`scope: merged PR #<n> on approval`, evidence = head sha). A merge the user later reverts gets a `reversed` row.
 
 No reviewer verdict within the Step 5c window => do not merge; report and stop.
 

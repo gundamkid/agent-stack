@@ -29,15 +29,15 @@ state your reading in one line and go on; the user can redirect.
 Read just enough yourself to get oriented (the files, the diff, the PR) so the briefs are sharp.
 Then run the two procedures; do not redo their work.
 
-- `how`: `~/projects/agent-stack/skills/how/SKILL.md` (mechanism, flow, boundaries).
-- `why`: `~/projects/agent-stack/skills/why/SKILL.md` (the record: commits, PRs, tickets, docs).
+- `how`: `$AGENT_STACK_DIR/skills/how/SKILL.md` (mechanism, flow, boundaries).
+- `why`: `$AGENT_STACK_DIR/skills/why/SKILL.md` (the record: commits, PRs, tickets, docs).
 
 Both are user-invoked skills, so read their SKILL.md and follow it instead of calling the Skill
 tool.
 
 - **Harness with subagents (Claude Code):** spawn both in one message so they run in parallel.
   The `how` subagent gets the brief from `how` step 1. The `why` subagent gets: "Read
-  `~/projects/agent-stack/skills/why/SKILL.md` and follow it read-only for this question; return
+  `$AGENT_STACK_DIR/skills/why/SKILL.md` and follow it read-only for this question; return
   the answer in its step 3 format." Give each the question, the repo path and the purpose from
   step 1.
 - **Harness without subagents (Hermes, AGY):** run `how`, then `why`, inline.

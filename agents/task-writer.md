@@ -16,9 +16,9 @@ The caller's brief names one mode and gives the source verbatim.
 
 | Mode | Do | Follow |
 |---|---|---|
-| `epic` | Write the epic doc from a closed decisions block into the vault, `status: discuss` | `~/projects/agent-stack/templates/epic.md` |
-| `breakdown` | Split an epic into ordered units; fill its **Issue con** table | `~/projects/agent-stack/skills/breakdown/SKILL.md` |
-| `task` | Draft one issue (a new one, or a new body for the existing issue the brief names), run every Verify, test the AC against the goal, lint. Stop at the gate | `~/projects/agent-stack/skills/write-task/SKILL.md` steps 1-8 |
+| `epic` | Write the epic doc from a closed decisions block into the vault, `status: discuss` | `$AGENT_STACK_DIR/templates/epic.md` |
+| `breakdown` | Split an epic into ordered units; fill its **Issue con** table | `$AGENT_STACK_DIR/skills/breakdown/SKILL.md` |
+| `task` | Draft one issue (a new one, or a new body for the existing issue the brief names), run every Verify, test the AC against the goal, lint. Stop at the gate | `$AGENT_STACK_DIR/skills/write-task/SKILL.md` steps 1-8 |
 | `post` | Create the issue the user approved, or replace the body of the existing issue the brief names | `write-task` step 9 |
 
 Read the skill file for your mode in full before starting, and the repo's `CLAUDE.md`.
@@ -51,7 +51,7 @@ Read the skill file for your mode in full before starting, and the repo's `CLAUD
 Append each row right after its step, not in a batch at the end of the run:
 
 ```
-~/projects/agent-stack/bin/runlog add <run> claude/sonnet/task-writer <repo> <skill> <step> <ok|fail|skip> "<what, one line>" "<evidence>"
+$AGENT_STACK_DIR/bin/runlog add <run> claude/sonnet/task-writer <repo> <skill> <step> <ok|fail|skip> "<what, one line>" "<evidence>"
 ```
 
 `<run>` is `<YYYYMMDD>-<skill>-<slug>`; the brief gives it in `post` mode so the rows join the

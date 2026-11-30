@@ -132,7 +132,10 @@ cmd_vault() {
 cmd_check() {
   local dir rc=0 l n src t
   dir=$(harness_dir "${1:-}")
-  echo "== links in $dir"
+  echo "== AGENT_STACK_DIR ${AGENT_STACK_DIR:-(unset)}"
+  if [ -z "${AGENT_STACK_DIR:-}" ]; then echo "unset   AGENT_STACK_DIR (add to your shell profile: export AGENT_STACK_DIR=\"$ROOT\")"; rc=1
+  elif [ "$(cd "$AGENT_STACK_DIR" 2>/dev/null && pwd)" != "$ROOT" ]; then echo "differs AGENT_STACK_DIR is not this checkout ($ROOT)"; rc=1; fi
+  echo "== skills and agents in $dir"
   for l in "$dir"/skills/* "$dir"/agents/*; do
     [ -L "$l" ] || continue
     t=$(readlink "$l"); case "$t" in "$ROOT"/*) ;; *) continue ;; esac
@@ -141,7 +144,9 @@ cmd_check() {
   for src in "$ROOT"/skills/* "$ROOT"/agents/*.md; do
     [ -e "$src" ] || continue
     n=$(basename "$src"); case "$src" in */skills/*) l="$dir/skills/$n" ;; *) l="$dir/agents/$n" ;; esac
-    [ -L "$l" ] && [ "$(readlink "$l")" = "$src" ] || { echo "missing $l (run: bin/init link)"; rc=1; }
+    if [ -L "$l" ] && [ "$(readlink "$l")" = "$src" ]; then continue
+    elif [ -e "$l" ]; then echo "copy    $l (copy again after git pull)"
+    else echo "missing $l (copy it, or run: bin/init link)"; rc=1; fi
   done
   echo "== registry $REGISTRY"
   if [ ! -f "$REGISTRY" ]; then echo "none (run: bin/init scan PATH...)"; return $rc; fi

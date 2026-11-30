@@ -1,8 +1,8 @@
 # agent-stack
 
 One place for the skills, subagents, rules and templates that coding agents (Claude Code, and any
-other harness that reads Markdown skills) use across all of my repos. Edit a skill here once and
-every harness and every account on the machine picks it up through symlinks.
+other harness that reads Markdown skills) use across all of my repos. Fork it, copy the skills into Claude Code, and adapt the rules to
+your own way of working.
 
 The stack is opinionated: agents work from a written contract (an issue with acceptance criteria),
 stop and ask before decisions that are hard to undo, cite evidence for every claim, and never merge
@@ -68,6 +68,7 @@ agent-stack/
 │   └── html-to-nextjs/
 ├── agents/                 subagent definitions: git-ops, task-writer, e2e-tester
 ├── rules/
+│   ├── agent-stack.md          how agents find the checkout ($AGENT_STACK_DIR)
 │   ├── decision-authority.md   what the agent decides vs. asks (shared by everyone)
 │   └── personal.md             my own preferences: reply language, vault, no attribution lines
 ├── templates/              epic, issue (GitHub), issue/bug (Jira), PR body, decisions log,
@@ -122,42 +123,69 @@ agent-stack/
 - The Atlassian MCP connector, only if you use Jira, Bitbucket or Confluence
 - Node.js, only in projects where you use the e2e skills
 
-### 1. Clone
+### 1. Fork and clone
+
+Fork this repo on GitHub, so your edits to skills and rules live in your own copy, then clone your
+fork anywhere:
 
 ```sh
-git clone https://github.com/gundamkid/agent-stack.git ~/projects/agent-stack
+git clone git@github.com:<you>/agent-stack.git ~/projects/agent-stack
 cd ~/projects/agent-stack
 ```
 
-Fork it first if you want to change skills for yourself.
-
-### 2. Link skills and agents into your harness
+To pull later changes from this repo into your fork:
 
 ```sh
-bin/init link                  # into $CLAUDE_CONFIG_DIR, or ~/.claude
-bin/init link ~/.claude-work   # another Claude Code config dir, if you run several accounts
+git remote add upstream https://github.com/gundamkid/agent-stack.git
+git pull upstream main
 ```
 
-Each skill folder and agent file becomes a symlink, so `git pull` here updates every harness. An
-existing file with the same name is never overwritten; `init` prints `skip` and you decide.
+### 2. Point agents at the checkout
 
-Harnesses that are not Claude Code: point their skills directory setting at `skills/` (read-only),
-or pass their config dir to `bin/init link`.
+Skills read templates, `bin/` scripts and the registry from `$AGENT_STACK_DIR`. Set it once in your
+shell profile, then open a new shell:
 
-### 3. Load the rules
+```sh
+echo 'export AGENT_STACK_DIR="$HOME/projects/agent-stack"' >> ~/.zshrc   # or ~/.bashrc
+```
 
-Rules are not symlinked; import them from the harness's global instructions file, e.g.
-`~/.claude/CLAUDE.md`:
+### 3. Copy skills and agents into Claude Code
+
+```sh
+mkdir -p ~/.claude/skills ~/.claude/agents
+cp -R skills/* ~/.claude/skills/
+cp agents/*.md ~/.claude/agents/
+```
+
+Copy only the skills you want if you prefer. `cp` overwrites a skill or agent with the same name,
+so check `ls ~/.claude/skills ~/.claude/agents` first. If you use another config dir
+(`$CLAUDE_CONFIG_DIR`), copy into that instead.
+
+After `git pull`, run the same `cp` commands again to update. Edit skills in the checkout, not in
+`~/.claude`, or the next copy overwrites your change.
+
+Other harnesses: copy `skills/` into whatever skills directory they read.
+
+> Developing the stack itself? `bin/init link [DIR]` symlinks every skill and agent instead of
+> copying, so edits in the checkout take effect immediately. It never overwrites an existing file.
+
+### 4. Load the rules
+
+Import the rules from Claude Code's global instructions file, `~/.claude/CLAUDE.md` (use your own
+checkout path; `@` imports do not expand environment variables):
 
 ```markdown
+@~/projects/agent-stack/rules/agent-stack.md
 @~/projects/agent-stack/rules/decision-authority.md
 @~/projects/agent-stack/rules/personal.md
 ```
 
-`rules/personal.md` holds my preferences (replies in Vietnamese, no agent attribution lines in
-commits). Edit it, or leave it out and write your own.
+- `agent-stack.md` tells agents how to resolve `$AGENT_STACK_DIR`. Keep it.
+- `decision-authority.md` is what the agent decides on its own versus asks you.
+- `personal.md` holds my preferences (replies in Vietnamese, the vault, no agent attribution lines
+  in commits). Edit it or leave it out.
 
-### 4. Register your repos
+### 5. Register your repos
 
 ```sh
 bin/init scan ~/projects/my-app ~/projects/work   # a repo, or a folder of repos; only what you name
@@ -173,7 +201,7 @@ with its forge, tracker, check and run commands. Start from
 [`templates/agent-section.md`](templates/agent-section.md). The repo is the source of truth; the
 registry is an index of it.
 
-### 5. Create the vault
+### 6. Create the vault
 
 ```sh
 echo 'export VAULT_ROOT="$HOME/vault"' >> ~/.zshrc   # or ~/.bashrc; then open a new shell
@@ -188,14 +216,15 @@ Atlassian MCP. `bin/init vault` never overwrites existing files.
 Per repo the vault holds `epics/<slug>.md` (from [`templates/epic.md`](templates/epic.md)) and
 `decisions-log.md` (one row per decision; an epic gets one row pointing to it).
 
-### 6. Check
+### 7. Check
 
 ```sh
 bin/init check
 ```
 
-Reports broken or missing links, registry paths that no longer exist, open `?` fields, and whether
-`VAULT_ROOT` is set with a folder for every repo.
+Reports whether `AGENT_STACK_DIR` points at this checkout, skills or agents missing from
+`~/.claude` (or the dir you pass), registry paths that no longer exist, open `?` fields, and
+whether `VAULT_ROOT` is set with a folder for every repo.
 
 ## Everyday use
 
@@ -220,8 +249,8 @@ bin/transcripts list --grep "csv"       # past chats in this workspace mentionin
 
 ## Changing the stack
 
-- Edit skills, agents and rules here, never in a harness dir (those are symlinks).
+- Edit skills, agents and rules in the checkout, never in `~/.claude`; copy again after editing.
 - A change under `skills/`, `agents/` or `rules/` changes every future session, so review it like
   code before committing.
-- New skill: create `skills/<name>/SKILL.md` with `name` and `description` frontmatter, then run
-  `bin/init link` again.
+- New skill: create `skills/<name>/SKILL.md` with `name` and `description` frontmatter, then copy it
+  into `~/.claude/skills/`.

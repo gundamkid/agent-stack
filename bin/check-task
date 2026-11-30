@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# check-task: lint a task (issue body) against its template. Semantics, not form.
+#
+#   bin/check-task <issue#> [--repo owner/name] [--template T]   read the body with `gh issue view`
+#   bin/check-task <file> | - [--template T]                     read a file or stdin
+#
+# T = github (templates/issue.md), jira (templates/issue.jira.md), jira-bug (templates/bug.jira.md).
+# Without --template it is detected from the headings: `### ... Steps to Reproduce` => jira-bug,
+# `### ... Acceptance Criteria` => jira, else github. The template used is printed with the result.
+# A Jira ticket is linted from a file: write its description (read as markdown) to a file first.
+#
+# Exit 0 = pass, 1 = contract violations (listed), 2 = usage or input error.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+[[ $# -ge 1 ]] || usage
+src=$1; shift
+repo_args=()
+tpl=
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --repo) [[ $# -ge 2 ]] || usage; repo_args=(--repo "$2"); shift 2 ;;
+    --template) [[ $# -ge 2 ]] || usage; tpl=$2; shift 2 ;;
+    *) usage ;;
+  esac
+done
+[[ -z $tpl || $tpl =~ ^(github|jira|jira-bug)$ ]] || { echo "check-task: unknown template: $tpl (github|jira|jira-bug)" >&2; exit 2; }
+
+if [[ $src == - ]]; then
+  body=$(cat)
+elif [[ $src =~ ^#?[0-9]+$ ]]; then
+  body=$(gh issue view "${src#\#}" "${repo_args[@]}" --json body -q .body) || { echo "check-task: cannot read issue $src" >&2; exit 2; }
+elif [[ -f $src ]]; then
+  body=$(cat "$src")
+else
+  echo "check-task: not an issue number or file: $src" >&2; exit 2
+fi
+
+# Drop HTML comments (template guidance) and CRs.
+body=$(printf '%s\n' "$body" | tr -d '\r' | perl -0pe 's/<!--.*?-->//gs')
+
+if [[ -z $tpl ]]; then
+  if grep -qE '^### .*Steps to Reproduce[[:space:]]*$' <<< "$body"; then tpl=jira-bug
+  elif grep -qE '^### .*Acceptance Criteria[[:space:]]*$' <<< "$body"; then tpl=jira
+  else tpl=github; fi
+fi
+
+case $tpl in
+  github)
+    hmark='## '
+    required=("Epic" "Mục tiêu" "Hiện trạng" "Quyết định đã chốt" "AC" "Verify" "Phạm vi file" "Out of scope" "Refs")
+    sec_decisions="Quyết định đã chốt"; sec_ac="AC"; sec_verify="Verify" ;;
+  jira | jira-bug)
+    hmark='### '
+    if [[ $tpl == jira ]]; then
+      required=("Problem Statement" "Proposed Solution" "Acceptance Criteria" "Technical Notes" "Out of Scope")
+    else
+      required=("Bug Description" "Steps to Reproduce" "Expected Behavior" "Actual Behavior" "Proposed Solution" "Acceptance Criteria" "Technical Notes" "Out of Scope")
+    fi
+    sec_decisions="Proposed Solution"; sec_ac="Acceptance Criteria"; sec_verify="Technical Notes" ;;
+esac
+
+errors=()
+err() { errors+=("$1"); }
+
+# A heading's name: the text after the marker, minus a leading emoji and trailing spaces.
+# section NAME -> its body (lines after the heading up to the next heading of the same level),
+# blank lines removed. has_section NAME -> exit 0 when the heading exists.
+section() {
+  printf '%s\n' "$body" | awk -v h="$1" -v m="$hmark" '
+    index($0, m) == 1 { t = substr($0, length(m) + 1); sub(/^[^[:alpha:]]+/, "", t); sub(/[[:space:]]+$/, "", t); on = (t == h); next }
+    on && NF { print }'
+}
+has_section() {
+  printf '%s\n' "$body" | awk -v h="$1" -v m="$hmark" '
+    index($0, m) == 1 { t = substr($0, length(m) + 1); sub(/^[^[:alpha:]]+/, "", t); sub(/[[:space:]]+$/, "", t); if (t == h) f = 1 }
+    END { exit !f }'
+}
+
+for h in "${required[@]}"; do
+  if ! has_section "$h"; then
+    err "missing section: $hmark$h"
+  elif [[ -z $(section "$h") ]]; then
+    err "empty section: $hmark$h"
+  fi
+done
+
+# Unfilled template placeholders.
+if [[ $tpl == github ]]; then
+  # A line whose content starts with `<...`.
+  placeholders=$(printf '%s\n' "$body" | grep -E '^[[:space:]]*([-*>][[:space:]]*)?(\[[ x]\][[:space:]]*)?(AC[0-9]+:[[:space:]]*)?<[^>]*>' || true)
+else
+  # Any `<...>` outside inline code (the Jira templates put placeholders mid-line).
+  placeholders=$(printf '%s\n' "$body" | perl -ne '($t = $_) =~ s/`[^`]*`//g; print if $t =~ /<[^<>]+>/')
+fi
+while IFS= read -r line; do
+  [[ -n $line ]] && err "placeholder not filled: $line"
+done <<< "$placeholders"
+
+if [[ $tpl != github ]]; then
+  grep -qE '^Related to [^[:space:]]' <<< "$body" || err "missing line: Related to <KEY | none>"
+  grep -qE '^[[:space:]]*[-*][[:space:]]+Edit:' <<< "$(section "Technical Notes")" \
+    || err "Technical Notes: no file scope line (* Edit: \`path\`)"
+fi
+
+# Decisions must be closed.
+while IFS= read -r line; do
+  [[ -n $line ]] && err "open decision: $line"
+done < <(section "$sec_decisions" | grep -iE 'đề xuất|chưa chốt|tbd|todo|to be decided|undecided|open question|\?[[:space:]]*$' || true)
+# (Jira: "Proposed Solution" is the heading's name, so "đề xuất" only matters in the github body.)
+
+# AC: ids, pass/fail wording.
+if [[ $tpl == github ]]; then
+  ac_lines=$(section "$sec_ac" | grep -E '^[[:space:]]*- \[[ x]\]' || true)
+  [[ -n $ac_lines ]] || err "AC: no checklist items (- [ ] AC1: ...)"
+else
+  ac_lines=$(section "$sec_ac" | grep -E '^[-*][[:space:]]' || true)
+  [[ -n $ac_lines ]] || err "Acceptance Criteria: no items (* AC1: Given ..., When ..., Then ...)"
+fi
+banned='(^|[^[:alnum:]])(hoặc|nếu|tuỳ|tùy|or|if|maybe|optional|either|unless)([^[:alnum:]]|$)'
+ac_ids=()
+while IFS= read -r line; do
+  [[ -z $line ]] && continue
+  if [[ $line =~ ^[[:space:]]*[-*][[:space:]]+(\[[\ x]\][[:space:]]*)?(AC[0-9]+): ]]; then
+    id=${BASH_REMATCH[2]}
+    for seen in "${ac_ids[@]}"; do [[ $seen == "$id" ]] && err "AC: duplicate id $id"; done
+    ac_ids+=("$id")
+  else
+    err "AC: item without id (AC1:, AC2: ...): $line"
+  fi
+  # Strip inline code before checking wording: `a || b` in a command is fine.
+  text=$(printf '%s' "$line" | sed 's/`[^`]*`//g')
+  # Given/When/Then: the condition belongs in Given/When, so only the Then clause must be one
+  # result. Two Then clauses are two AC.
+  if [[ $tpl != github ]] && grep -qE '(^|[^[:alnum:]])Then([^[:alnum:]]|$)' <<< "$text"; then
+    thens=$(grep -oE '(^|[^[:alnum:]])Then([^[:alnum:]]|$)' <<< "$text" | wc -l)
+    if (( thens > 1 )); then
+      err "AC: more than one Then (split into one AC per result): $line"
+      continue
+    fi
+    text=$(perl -pe 's/^.*?\bThen\b//' <<< "$text")
+  fi
+  if grep -qiE "$banned" <<< "$text"; then
+    if [[ $tpl == github ]]; then
+      err "AC: not a single pass/fail statement (hoặc/nếu/tuỳ/or/if): $line"
+    else
+      err "AC: Then is not one result (or/if/maybe/either/unless; move the condition to Given/When or split the AC): $line"
+    fi
+  fi
+done <<< "$ac_lines"
+
+# Verify: one line per AC id.
+verify=$(section "$sec_verify")
+for id in "${ac_ids[@]}"; do
+  grep -qE "(^|[^[:alnum:]])$id:" <<< "$verify" || err "Verify: no line for $id ($hmark$sec_verify)"
+done
+
+if [[ ${#errors[@]} -eq 0 ]]; then
+  echo "check-task: PASS ($tpl, ${#ac_ids[@]} AC)"
+  exit 0
+fi
+echo "check-task: FAIL ($tpl, ${#errors[@]})"
+printf '  - %s\n' "${errors[@]}"
+exit 1

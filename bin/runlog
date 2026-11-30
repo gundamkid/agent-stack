@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# runlog: one TSV for every skill run, so we can count who did what, how often it passed,
+# and at which step it failed.
+#
+#   bin/runlog add <run> <actor> <repo> <skill> <step> <result> <what> [evidence]
+#   bin/runlog stats [skill]      runs / ok / fail per skill and actor, gate results, fails per step,
+#                                 and who decided: agent or human, per decision class
+#   bin/runlog show <run>         the rows of one run
+#   bin/runlog path               print the log file path
+#
+# run      <YYYYMMDD>-<skill>-<slug>, the same id for every row of one run
+# actor    who did the step: <harness>/<model>[/<agent>], e.g. claude/sonnet/task-writer, user
+# step     the skill's step number (1, 2, ...), or `gate` (the user's verdict), `end` (run outcome),
+#          `ship` (what happened downstream when the task was shipped), `decision` (a choice made)
+# result   ok | fail | skip          for a step, `end` and `ship`
+#          approved | edited | rejected   for `gate`
+#          agent | human | reversed | escalated   for `decision`: the agent decided it / the user
+#                                         decided it / the agent decided it and the user changed it
+#                                         later / the agent found an open choice and stopped for the user.
+#                                         A `contract:` or `product:` choice is never `agent`.
+# what     one line: what was done or what went wrong. For `decision`, start with its class and a
+#          colon: fact | design | contract | product | scope (e.g. "fact: per_page stays 24")
+# evidence a pointer (command, path, issue/PR number), never a paragraph
+#
+# File: $AGENT_LOG, else $VAULT_ROOT/agent-log.tsv. Append-only: a wrong row gets a new row.
+# Exit 0 = done, 2 = usage or input error.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+
+HEADER=$'ts\trun\tactor\trepo\tskill\tstep\tresult\twhat\tevidence'
+
+usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+die() { echo "runlog: $*" >&2; exit 2; }
+
+log_path() {
+  if [[ -n ${AGENT_LOG:-} ]]; then echo "$AGENT_LOG"
+  elif [[ -n ${VAULT_ROOT:-} ]]; then [[ -d $VAULT_ROOT ]] || die "VAULT_ROOT is not a directory: $VAULT_ROOT"; echo "$VAULT_ROOT/agent-log.tsv"
+  else die "set AGENT_LOG or VAULT_ROOT"; fi
+}
+
+# One line per cell; a leading = + - @ is quoted so a spreadsheet does not read it as a formula.
+cell() {
+  local v; v=$(printf '%s' "$1" | tr '\t\r\n' '   ' | sed 's/  */ /g; s/^ //; s/ $//')
+  case $v in [=+@-]*) v="'$v" ;; esac
+  printf '%s' "$v"
+}
+
+cmd_add() {
+  [[ $# -ge 7 && $# -le 8 ]] || usage
+  local run=$1 actor=$2 repo=$3 skill=$4 step=$5 result=$6 what=$7 evidence=${8:-}
+  [[ $run =~ ^[0-9]{8}-[a-z0-9-]+$ ]] || die "run must be <YYYYMMDD>-<skill>-<slug>: $run"
+  [[ $step =~ ^([0-9]+[a-z]?|gate|end|ship|decision)$ ]] || die "step must be a number, gate, end, ship or decision: $step"
+  if [[ $step == gate ]]; then
+    [[ $result =~ ^(approved|edited|rejected)$ ]] || die "gate result must be approved|edited|rejected: $result"
+  elif [[ $step == decision ]]; then
+    [[ $result =~ ^(agent|human|reversed|escalated)$ ]] || die "decision result must be agent|human|reversed|escalated: $result"
+    [[ $what =~ ^(fact|design|contract|product|scope): ]] || die "decision must start with its class (fact|design|contract|product|scope): $what"
+    if [[ $result == agent && $what =~ ^(contract|product): ]]; then
+      die "an agent never decides a contract or product choice: log it as escalated and stop"
+    fi
+  else
+    [[ $result =~ ^(ok|fail|skip)$ ]] || die "result must be ok|fail|skip: $result"
+  fi
+  [[ -n $what ]] || die "what is empty"
+  local f; f=$(log_path)
+  [[ -s $f ]] || printf '%s\n' "$HEADER" > "$f"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    "$(cell "$run")" "$(cell "$actor")" "$(cell "$repo")" "$(cell "$skill")" "$step" "$result" \
+    "$(cell "$what")" "$(cell "$evidence")" >> "$f"
+}
+
+cmd_stats() {
+  local f; f=$(log_path); [[ -s $f ]] || { echo "runlog: no rows yet ($f)"; return; }
+  awk -F'\t' -v only="${1:-}" '
+    NR == 1 || (only != "" && $5 != only) { next }
+    {
+      run = $2; skill = $5; step = $6; res = $7
+      if (!(run in seen)) { seen[run] = 1; key[run] = skill "\t" $3; runs[key[run]]++ }
+      k = key[run]
+      if (step == "end")  { if (res == "ok") ok[k]++; else if (res == "fail") bad[k]++; ended[run] = 1 }
+      if (step == "gate") { gate[k "\t" res]++ }
+      if (step == "ship") { ship[k "\t" res]++ }
+      if (res == "fail" && step != "end") failstep[skill "\t" step]++
+      if (step == "decision") { c = $8; sub(/:.*/, "", c)
+        if (res == "agent" && (c == "contract" || c == "product")) res = "escalated"   # rows logged before `add` refused this
+        dec[c "\t" res]++; cls[c] = 1; dtot[res]++
+        if (res != "escalated") dn++ }
+    }
+    END {
+      for (r in seen) if (!(r in ended)) open[key[r]]++
+      printf "%-12s %-28s %4s %4s %4s %4s | %8s %6s %8s | %7s %9s\n", "skill", "actor", "runs", "ok", "fail", "open", "approved", "edited", "rejected", "ship ok", "ship fail"
+      n = asorti(runs, ks)
+      for (i = 1; i <= n; i++) { k = ks[i]; split(k, p, "\t")
+        printf "%-12s %-28s %4d %4d %4d %4d | %8d %6d %8d | %7d %9d\n", p[1], p[2], runs[k], ok[k], bad[k], open[k],
+          gate[k "\tapproved"], gate[k "\tedited"], gate[k "\trejected"], ship[k "\tok"], ship[k "\tfail"] }
+      m = asorti(failstep, fs)
+      if (m) { print ""; print "fails per step:"
+        for (i = 1; i <= m; i++) { split(fs[i], p, "\t"); printf "  %-12s step %-5s %d\n", p[1], p[2], failstep[fs[i]] } }
+      if (dn || dtot["escalated"]) { print ""
+        printf "decisions: %d, by agent %d (%d%%), by human %d, agent then reversed %d; open choices escalated %d (not counted)\n", dn, dtot["agent"], dn ? 100 * dtot["agent"] / dn : 0, dtot["human"], dtot["reversed"], dtot["escalated"]
+        printf "  %-10s %6s %6s %9s %10s\n", "class", "agent", "human", "reversed", "escalated"
+        q = asorti(cls, cs)
+        for (i = 1; i <= q; i++) printf "  %-10s %6d %6d %9d %10d\n", cs[i], dec[cs[i] "\tagent"], dec[cs[i] "\thuman"], dec[cs[i] "\treversed"], dec[cs[i] "\tescalated"] }
+    }' "$f"
+}
+
+cmd_show() {
+  [[ $# -eq 1 ]] || usage
+  local f; f=$(log_path); [[ -s $f ]] || { echo "runlog: no rows yet ($f)"; return; }
+  awk -F'\t' -v run="$1" 'NR == 1 || $2 == run' "$f" | column -s$'\t' -t
+}
+
+[[ $# -ge 1 ]] || usage
+cmd=$1; shift
+case $cmd in
+  add) cmd_add "$@" ;;
+  stats) cmd_stats "$@" ;;
+  show) cmd_show "$@" ;;
+  path) log_path ;;
+  *) usage ;;
+esac

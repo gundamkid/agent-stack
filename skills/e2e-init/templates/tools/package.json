@@ -1,0 +1,8 @@
+{
+  "name": "e2e-tools",
+  "private": true,
+  "description": "Playwright tooling for e2e-test/. Isolated from the app's own package.json.",
+  "devDependencies": {
+    "@playwright/test": "1.61.0"
+  }
+}

@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# agent-stack init: link skills/agents into one harness dir, scan repos into a local registry, check state.
+#
+#   bin/init link [DIR]   symlink skills/* and agents/*.md into DIR (default: $CLAUDE_CONFIG_DIR or ~/.claude)
+#   bin/init scan PATH... add repos found at PATH (a repo, or a folder of repos) to registry/repos.yaml
+#   bin/init vault [DIR]  create the vault skeleton in DIR (default: $VAULT_ROOT): Projects/<repo>/epics/
+#                         and decisions-log.md for every repo in the registry; never touches existing files
+#   bin/init check [DIR]  report broken/missing links, registry paths that no longer exist, open `?` fields,
+#                         and whether $VAULT_ROOT is set and has a folder for every registry repo
+#
+# registry/repos.yaml is machine/company specific and gitignored. Format: registry/schema.md.
+# The vault path is per machine: export VAULT_ROOT in your shell profile (init never edits it).
+# Idempotent: re-running never overwrites links to other targets or registry entries already present.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REGISTRY="$ROOT/registry/repos.yaml"
+PROJECTS_ROOT=${PROJECTS_ROOT:-$HOME/projects}
+LONG_LIVED='^(main|master|master-[a-z]+|develop|development|developTest|dev|staging|production|uat|vn/master|vn/dev)$'
+
+die() { echo "init: $*" >&2; exit 1; }
+harness_dir() { echo "${1:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"; }
+
+cmd_link() {
+  local dir; dir=$(harness_dir "${1:-}")
+  [ -d "$dir" ] || die "harness dir not found: $dir"
+  mkdir -p "$dir/skills" "$dir/agents"
+  local src dst n
+  for src in "$ROOT"/skills/* "$ROOT"/agents/*.md; do
+    [ -e "$src" ] || continue
+    n=$(basename "$src")
+    case "$src" in */skills/*) dst="$dir/skills/$n" ;; *) dst="$dir/agents/$n" ;; esac
+    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then continue; fi
+    if [ -e "$dst" ] || [ -L "$dst" ]; then
+      echo "skip  $dst (exists, not a link to agent-stack; move it away and re-run)"; continue
+    fi
+    ln -s "$src" "$dst" && echo "link  $dst"
+  done
+}
+
+rel_path() { case "$1" in "$PROJECTS_ROOT"/*) echo "${1#"$PROJECTS_ROOT"/}" ;; *) echo "$1" ;; esac; }
+
+scan_repo() {
+  local r=$1 rel url host forge remote def branches ci stack cm sections verify
+  rel=$(rel_path "$r")
+  if [ -f "$REGISTRY" ] && grep -qE "^    path: ${rel//./\\.}\$" "$REGISTRY"; then echo "keep  $rel"; return; fi
+  url=$(git -C "$r" remote get-url origin 2>/dev/null || true)
+  host=$(sed -E 's#^(https?://)?([^@]*@)?##; s#[:/].*##' <<<"$url")
+  case "$host" in *github*) forge=github ;; *bitbucket*) forge=bitbucket ;; *gitlab*) forge=gitlab ;; '') forge='?' ;; *) forge="$host" ;; esac
+  remote=$(sed -E 's#^.*[:/]([^/:]+/[^/]+)$#\1#; s#\.git$##' <<<"$url"); [ -n "$remote" ] || remote='?'
+  def=$(git -C "$r" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##' || true)
+  branches=$(git -C "$r" branch -r 2>/dev/null | sed 's#^ *origin/##' | grep -E "$LONG_LIVED" | sort -u | paste -sd, - | sed 's/,/, /g' || true)
+  ci=$( { [ -d "$r/.github/workflows" ] && echo github-actions; [ -f "$r/bitbucket-pipelines.yml" ] && echo bitbucket-pipelines;
+          [ -f "$r/.gitlab-ci.yml" ] && echo gitlab-ci; [ -f "$r/Jenkinsfile" ] && echo jenkins; true; } | paste -sd, - | sed 's/,/, /g')
+  stack=$(cd "$r" && ls go.mod package.json composer.json requirements.txt pyproject.toml Gemfile Cargo.toml */go.mod */package.json 2>/dev/null | paste -sd, - | sed 's/,/, /g' || true)
+  cm=none; sections=''
+  for f in CLAUDE.md AGENTS.md; do
+    [ -f "$r/$f" ] || continue
+    if git -C "$r" ls-files --error-unmatch "$f" >/dev/null 2>&1; then cm="$f (tracked)"; else cm="$f (local)"; fi
+    sections=$(grep -E '^## .*([Gg]it|[Bb]ranch|[Rr]elease|[Dd]eploy|[Aa]gent)' "$r/$f" | sed 's/^## //' | paste -sd';' - || true)
+    break
+  done
+  verify=none
+  if [ -d "$r/e2e-test" ]; then
+    verify=e2e-test/
+    grep -q '^PROFILE="http"' "$r/e2e-test/tools/config.sh" 2>/dev/null && verify="e2e-test/ (http)"
+  fi
+  [ -f "$REGISTRY" ] || printf '# Local repo registry (gitignored). Format: registry/schema.md\n\nrepos:\n' > "$REGISTRY"
+  cat >> "$REGISTRY" <<EOF
+
+  - name: $(basename "$r")
+    path: $rel
+    forge: $forge
+    remote: $remote
+    tracker: '?'
+    default_branch: ${def:-?}
+    long_lived: [${branches}]
+    protected: '?'
+    integration: '?'
+    source: inferred (bin/init scan $(date +%F))
+    ci: ${ci:-none found}
+    stack: [${stack}]
+    agent_section: $cm${sections:+ [$sections]}
+    check: '?'
+    up: '?'
+    verify: $verify
+    tier: C
+    vault: Projects/$(basename "$r")
+EOF
+  echo "add   $rel"
+}
+
+cmd_scan() {
+  [ $# -gt 0 ] || die "scan needs at least one PATH (only paths you name are scanned)"
+  mkdir -p "$ROOT/registry"
+  local p d
+  for p in "$@"; do
+    p=$(cd "$p" 2>/dev/null && pwd) || die "not a directory: $p"
+    if [ -e "$p/.git" ]; then scan_repo "$p"; continue; fi
+    for d in "$p"/*/; do [ -e "$d/.git" ] && scan_repo "${d%/}"; done
+  done
+}
+
+registry_names() { [ -f "$REGISTRY" ] && sed -nE 's/^  - name: (.*)$/\1/p' "$REGISTRY" || true; }
+# registry_vaults -> one docs source per repo (`vault:` field, default Projects/<name>): a folder relative
+# to $VAULT_ROOT, or a Confluence URL (http/https) that vault and check skip.
+registry_vaults() {
+  [ -f "$REGISTRY" ] || return 0
+  awk '/^  - name: /{if(n!="")print (v!=""?v:"Projects/" n); n=$3; v=""} /^    vault: /{v=$2} END{if(n!="")print (v!=""?v:"Projects/" n)}' "$REGISTRY"
+}
+
+cmd_vault() {
+  local dir=${1:-${VAULT_ROOT:-}} n log
+  [ -n "$dir" ] || die "vault needs DIR or \$VAULT_ROOT"
+  mkdir -p "$dir/Projects"
+  dir=$(cd "$dir" && pwd)
+  [ -n "$(registry_names)" ] || echo "note  registry empty: only Projects/ created (run: bin/init scan PATH...)"
+  while read -r v; do
+    [ -n "$v" ] || continue
+    case "$v" in http://*|https://*) continue ;; esac   # Confluence link: no local folder
+    n=$(basename "$v")
+    if [ ! -d "$dir/$v/epics" ]; then mkdir -p "$dir/$v/epics" && echo "add   $v/epics/"; fi
+    log="$dir/$v/decisions-log.md"
+    [ -e "$dir/$v/implementation/decisions-log.md" ] && continue   # existing vault layout
+    if [ ! -e "$log" ]; then sed "s/<repo>/$n/" "$ROOT/templates/decisions-log.md" > "$log" && echo "add   $v/decisions-log.md"; fi
+  done < <(registry_vaults)
+  if [ "${VAULT_ROOT:-}" != "$dir" ]; then
+    echo "todo  add to your shell profile: export VAULT_ROOT=\"$dir\""
+  fi
+}
+
+cmd_check() {
+  local dir rc=0 l n src t
+  dir=$(harness_dir "${1:-}")
+  echo "== links in $dir"
+  for l in "$dir"/skills/* "$dir"/agents/*; do
+    [ -L "$l" ] || continue
+    t=$(readlink "$l"); case "$t" in "$ROOT"/*) ;; *) continue ;; esac
+    [ -e "$l" ] || { echo "broken  $l -> $t"; rc=1; }
+  done
+  for src in "$ROOT"/skills/* "$ROOT"/agents/*.md; do
+    [ -e "$src" ] || continue
+    n=$(basename "$src"); case "$src" in */skills/*) l="$dir/skills/$n" ;; *) l="$dir/agents/$n" ;; esac
+    [ -L "$l" ] && [ "$(readlink "$l")" = "$src" ] || { echo "missing $l (run: bin/init link)"; rc=1; }
+  done
+  echo "== registry $REGISTRY"
+  if [ ! -f "$REGISTRY" ]; then echo "none (run: bin/init scan PATH...)"; return $rc; fi
+  local p abs
+  while read -r p; do
+    case "$p" in /*) abs=$p ;; *) abs="$PROJECTS_ROOT/$p" ;; esac
+    [ -d "$abs" ] || { echo "gone    $p"; rc=1; }
+  done < <(sed -nE 's/^    path: (.*)$/\1/p' "$REGISTRY")
+  awk '/^  - name:/{n=$3} /: .?\?.?$/{sub(/^ +/,""); split($0,a,":"); q[n]=q[n] " " a[1]} END{for(k in q) print "open    " k ":" q[k]}' "$REGISTRY"
+  echo "== vault ${VAULT_ROOT:-(VAULT_ROOT unset)}"
+  if [ -z "${VAULT_ROOT:-}" ]; then echo "unset   VAULT_ROOT (run: bin/init vault DIR)"; return 1; fi
+  [ -d "$VAULT_ROOT/Projects" ] || { echo "missing $VAULT_ROOT/Projects (run: bin/init vault)"; return 1; }
+  while read -r v; do
+    [ -n "$v" ] || continue
+    case "$v" in http://*|https://*) echo "confluence $v"; continue ;; esac
+    [ -d "$VAULT_ROOT/$v" ] || { echo "missing $v (run: bin/init vault)"; rc=1; }
+  done < <(registry_vaults)
+  return $rc
+}
+
+case "${1:-}" in
+  link)  shift; cmd_link "$@" ;;
+  scan)  shift; cmd_scan "$@" ;;
+  vault) shift; cmd_vault "$@" ;;
+  check) shift; cmd_check "$@" ;;
+  *) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

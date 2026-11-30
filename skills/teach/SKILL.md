@@ -49,7 +49,7 @@ with a clear PR body may need only `how`; "why is this constant 30" may need onl
 
 - **Start with a plain definition.** Name the thing and say what it is in general terms, the way a
   senior engineer says it out loud, with its common name if it has one. Then tie it to the case
-  ("trong repo này, X dùng nó để ...") and build from there: how it works, the reasons, the edge
+  ("in this repo, X uses it to ...") and build from there: how it works, the reasons, the edge
   cases.
 - **Explain each part so it clicks:** the problem it solves and the concrete mechanism. Walk
   through what happens when the user does the thing (sends the request, opens the page, runs the
@@ -60,7 +60,7 @@ with a clear PR body may need only `how`; "why is this constant 30" may need onl
   asks. Never a wall of text.
 - **A conversation, not a lecture.** End with one line naming the threads worth going deeper on,
   and follow the user's lead. No quizzes, no "say it back", no "this is the tricky part", no
-  framing labels ("ý chính là", "điểm mấu chốt", "TL;DR"). When you would pause, stop. Running
+  framing labels ("the key idea is", "the bottom line", "TL;DR"). When you would pause, stop. Running
   one-shot with no live user, deliver the full account and put the offer to go deeper at the end.
 
 ## 4. Show it, one part at a time
@@ -82,18 +82,18 @@ Medium:
 
 ## 5. Language
 
-Reply in Vietnamese (personal rules). Keep identifiers, paths, commands, error strings and quotes
+Reply in the user's language (personal rules). Keep identifiers, paths, commands, error strings and quotes
 in their original form. Tight, not terse:
 
 - Short sentences, one idea each. Prefer periods over commas; split a sentence once it has more
   than two commas.
 - State the mechanism, not a metaphor or a preview of what is coming. Target density: "Virtualization
-  chạy hai phần: render và nạp từ đĩa. Item cuộn ra khỏi vùng đệm thì cả DOM node lẫn dữ liệu trong
-  bộ nhớ đều bị giải phóng."
+  has two parts: rendering and loading from disk. When an item scrolls out of the buffer, both its
+  DOM node and its in-memory data are freed."
 - One name per concept, kept to the end. A term that is English in the code stays English; do not
-  alternate it with a Vietnamese translation.
-- No em dashes. No mirror sentences ("A mà không B, B mà không A"), no tidy closers ("phần còn lại
-  tự nhiên ra").
+  alternate it with a translation.
+- No em dashes. No mirror sentences ("A without B, B without A"), no tidy closers ("the rest
+  follows naturally").
 - The words in these steps are directions to you, not headers or phrases to print.
 
 **Reply:** the explanation itself, never a report of what you did. Lead with the main point, then

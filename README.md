@@ -1,5 +1,11 @@
 # agent-stack
 
+<p align="center"><img src="docs/zaku-stack.jpg" alt="agent-stack" width="480"></p>
+
+Inspired by Poteto's pstack, and built to fit work spread across many different repos, agent-stack
+helps engineers implement faster, understand their codebases better, and trust their agents more.
+The guiding rule is KISS (Keep It So Simple).
+
 One place for the skills, subagents, rules and templates that coding agents (Claude Code, and any
 other harness that reads Markdown skills) use across all of my repos. Fork it, copy the skills into Claude Code, and adapt the rules to
 your own way of working.
@@ -76,6 +82,7 @@ agent-stack/
 ├── registry/
 │   ├── schema.md           format of repos.yaml
 │   └── repos.yaml          your local index (gitignored, created by bin/init scan)
+├── docs/                   images used by this README
 └── bin/
     ├── init                link skills/agents into a harness, scan repos, create vault, health check
     ├── check-task          lint an issue body against its template
@@ -254,8 +261,7 @@ my working language. To use another language, change them together:
 
 | Part | Where | Note |
 | --- | --- | --- |
-| Chat replies | `rules/personal.md`, "Communication language" | Change the language name. |
-| Explanations | `skills/teach/SKILL.md` (section 5 and its examples) | Change the language and the example sentences. `how` follows `rules/personal.md`. |
+| Chat replies | `rules/personal.md`, "Communication language" | Change the language name. `how` and `teach` follow it. |
 | GitHub issue | `templates/issue.md` | Headings are checked by `bin/check-task`. |
 | Epic | `templates/epic.md` | Headings are named in `brainstorm`, `breakdown`, `write-task`. |
 | Pull request | `templates/pull_request.md` | Placeholder text only. |

@@ -255,7 +255,7 @@ my working language. To use another language, change them together:
 | Part | Where | Note |
 | --- | --- | --- |
 | Chat replies | `rules/personal.md`, "Communication language" | Change the language name. |
-| Explanations | `skills/how/SKILL.md` (subagent brief: "Write in Vietnamese"), `skills/teach/SKILL.md` (section 5 and its examples) | Change the language and the example sentences. |
+| Explanations | `skills/teach/SKILL.md` (section 5 and its examples) | Change the language and the example sentences. `how` follows `rules/personal.md`. |
 | GitHub issue | `templates/issue.md` | Headings are checked by `bin/check-task`. |
 | Epic | `templates/epic.md` | Headings are named in `brainstorm`, `breakdown`, `write-task`. |
 | Pull request | `templates/pull_request.md` | Placeholder text only. |

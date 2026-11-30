@@ -35,7 +35,7 @@ Brief:
 > - Cover what the parts are, how a request or event moves through them, where state lives, and the
 >   boundaries (what owns what, what may call what). For a placement question, name the layer or
 >   package and the existing code it would sit next to.
-> - Write in Vietnamese. Keep identifiers, paths, commands and quotes in their original form.
+> - Write in the user's language (personal rules). Keep identifiers, paths, commands and quotes in their original form.
 
 ## 2. Present
 

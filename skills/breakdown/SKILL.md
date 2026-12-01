@@ -67,7 +67,9 @@ Cut along contracts, so each unit can be proven without the next one existing:
 
 Fill the epic's **Issue con** table, one row per unit, in order: what it delivers (one line, the
 observable result), dependency, state `chưa viết`. Under the table, the order line: the riskiest
-unknown and why this order. Keep the evidence per unit in the reply; `write-task` turns it into
+unknown and why this order. When the source is a tracker issue (an oversized issue, or the epic's
+tracking issue), add a parent line under the table, `Parent: #P` (Jira `<KEY>-<n>`): every unit
+goes under it as a sub-issue. Keep the evidence per unit in the reply; `write-task` turns it into
 AC and Verify.
 
 The user approves the list (and the epic, if it is still `discuss`). Then run `write-task` for the

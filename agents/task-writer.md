@@ -32,7 +32,9 @@ Read the skill file for your mode in full before starting, and the repo's `CLAUD
   open in your report and end the run. Do not pick.
 - **Tracker writes you may make, in `post` mode only:** GitHub: `gh issue create`; `gh issue edit`
   (or `gh api -X PATCH repos/<owner>/<repo>/issues/<N>`) on the issue you created or the one issue
-  the brief names; `gh project item-add` and `gh project item-edit` for that issue. Jira:
+  the brief names; `gh project item-add` and `gh project item-edit` for that issue; when the brief
+  names a parent `#P`, link the issue you created as its sub-issue (`write-task` step 9) and nothing
+  more on `#P` (no unlinking, reordering or other parent). Jira:
   `createJiraIssue` for the one approved ticket; `editJiraIssue` (`summary`, `description` only) on
   the ticket you created or the one ticket the brief names. Nothing else on the tracker: no PR, no
   comment, no transition, no other issue, no closing. Jira reads (`getJiraIssue`,
@@ -91,8 +93,9 @@ the file path in the first line of what you return.
 The report contains:
 
 - Mode, run id, and outcome (`draft ready` / `posted #N <url>` / `stopped: <why>`).
-- `task`: the full draft body, the draft file path, the Verify table (AC, command, result now,
-  expected, class), what the goal test tried and found, and the `check-task` output.
+- `task`: the full draft body, the draft file path, the parent (`#P`, `<KEY>-<n>` or `none`), the
+  Verify table (AC, command, result now, expected, class), what the goal test tried and found, and
+  the `check-task` output.
 - `breakdown`: the unit table (delivers, evidence, depends on, size, parallel), the riskiest
   unknown, and any done-condition statement no unit covers.
 - `epic`: the doc path and any template section you left empty, with the reason.

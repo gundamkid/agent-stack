@@ -83,6 +83,10 @@ Technical Notes. The rules below are the same for every template.
 - **Verify:** one line per AC: the command, what it shows now, what it must show after
   (`AC1: \`<command>\` → hiện tại <x> → mong đợi <y>`; Jira: `→ now <x> → expected <y>`).
 - **Phạm vi file** from the trace; **Out of scope** from the source's own limits.
+- **Parent** (outside the body, in the report next to the draft): the tracker issue this one
+  belongs under, taken from the source: the oversized issue a breakdown split, the parent line under
+  the epic's **Issue con** table, or the issue the brief names. Nothing in the source => `none`.
+  The user approves it together with the draft.
 
 ### 5. Run every Verify now
 
@@ -122,8 +126,9 @@ must print PASS. Fix every line it lists.
 
 ### 9. Gate, then post
 
-`task` mode ends here: return the full draft, the step 5 table and the step 6 result. The user
-approves, edits or rejects.
+`task` mode ends here: return the full draft, the parent, the step 5 table and the step 6 result.
+The user approves, edits or rejects. The `post` brief carries the approved parent (`parent: #P`
+or `none`).
 
 `post` mode, after approval: apply the user's edits to the draft file and re-run `check-task` on
 it. Post the body without the template's leading `<!-- -->` comment. Then, on GitHub:
@@ -134,6 +139,10 @@ it. Post the body without the template's leading `<!-- -->` comment. Then, on Gi
   with the "Projects (classic) is being deprecated" GraphQL error, use
   `gh api -X PATCH repos/<owner>/<repo>/issues/<N> -F body=@<draft>`. Leave its Project fields as
   they are.
+- **Parent** (new issue, the brief names `parent: #P`): link it as a sub-issue with
+  `gh api -X POST repos/<owner>/<repo>/issues/<P>/sub_issues -F sub_issue_id=<id>`, where `<id>` is
+  the issue's database id (`gh api repos/<owner>/<repo>/issues/<N> -q .id`), not its number. Read
+  it back: `gh api repos/<owner>/<repo>/issues/<P>/sub_issues -q '.[].number'` lists `<N>`.
 
 Read the issue back (`gh issue view <N> --json body`) and run `check-task <N>`: it must still PASS.
 

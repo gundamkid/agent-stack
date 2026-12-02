@@ -3,10 +3,17 @@
 # and at which step it failed.
 #
 #   bin/runlog add <run> <actor> <repo> <skill> <step> <result> <what> [evidence]
-#   bin/runlog stats [skill]      runs / ok / fail per skill and actor, gate results, fails per step,
-#                                 and who decided: agent or human, per decision class
+#   bin/runlog stats [skill] [--since <YYYY-MM-DD>]
+#                                 runs / ok / fail / open per skill and actor (each run counted once:
+#                                 its last `end` row decides, no `end` = open), gate results, fails
+#                                 per step, who decided (agent or human, per decision class), and a
+#                                 review summary for implement-task (its `5c` rows). --since counts
+#                                 only rows from that date on.
 #   bin/runlog show <run>         the rows of one run
 #   bin/runlog path               print the log file path
+#
+# Never read the log file raw (cat, head, Read): it is large. Use `show` and `stats`, or grep for one
+# specific string.
 #
 # run      <YYYYMMDD>-<skill>-<slug>, the same id for every row of one run
 # actor    who did the step: <harness>/<model>[/<agent>], e.g. claude/sonnet/task-writer, user
@@ -29,7 +36,7 @@ export LC_ALL=C.UTF-8
 
 HEADER=$'ts\trun\tactor\trepo\tskill\tstep\tresult\twhat\tevidence'
 
-usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "runlog: $*" >&2; exit 2; }
 
 log_path() {
@@ -70,24 +77,38 @@ cmd_add() {
 }
 
 cmd_stats() {
+  local only="" since=""
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --since) [[ $# -ge 2 && $2 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "--since needs <YYYY-MM-DD>"; since=$2; shift 2 ;;
+      -*) usage ;;
+      *) [[ -z $only ]] || usage; only=$1; shift ;;
+    esac
+  done
   local f; f=$(log_path); [[ -s $f ]] || { echo "runlog: no rows yet ($f)"; return; }
-  awk -F'\t' -v only="${1:-}" '
-    NR == 1 || (only != "" && $5 != only) { next }
+  awk -F'\t' -v only="$only" -v since="$since" '
+    NR == 1 || (only != "" && $5 != only) || (since != "" && substr($1, 1, 10) < since) { next }
     {
       run = $2; skill = $5; step = $6; res = $7
       if (!(run in seen)) { seen[run] = 1; key[run] = skill "\t" $3; runs[key[run]]++ }
       k = key[run]
-      if (step == "end")  { if (res == "ok") ok[k]++; else if (res == "fail") bad[k]++; ended[run] = 1 }
+      if (step == "end")  { endres[run] = res }   # the last `end` row decides
       if (step == "gate") { gate[k "\t" res]++ }
       if (step == "ship") { ship[k "\t" res]++ }
       if (res == "fail" && step != "end") failstep[skill "\t" step]++
+      if (skill == "implement-task" && step == "5c" && $8 ~ /^round [0-9]+: verdict=(approved|needs-fix) error=[0-9]+ warning=[0-9]+ nit=[0-9]+$/) {
+        rv[run] = 1; rounds++; if ($8 ~ /verdict=needs-fix/) fixrounds++
+        t = $8; sub(/.* error=/, "", t); rerr += t + 0
+        t = $8; sub(/.* warning=/, "", t); rwarn += t + 0
+        t = $8; sub(/.* nit=/, "", t); rnit += t + 0 }
       if (step == "decision") { c = $8; sub(/:.*/, "", c)
         if (res == "agent" && (c == "contract" || c == "product")) res = "escalated"   # rows logged before `add` refused this
         dec[c "\t" res]++; cls[c] = 1; dtot[res]++
         if (res != "escalated") dn++ }
     }
     END {
-      for (r in seen) if (!(r in ended)) open[key[r]]++
+      for (r in seen) { if (!(r in endres)) open[key[r]]++
+        else if (endres[r] == "ok") ok[key[r]]++; else if (endres[r] == "fail") bad[key[r]]++ }
       printf "%-12s %-28s %4s %4s %4s %4s | %8s %6s %8s | %7s %9s\n", "skill", "actor", "runs", "ok", "fail", "open", "approved", "edited", "rejected", "ship ok", "ship fail"
       n = asorti(runs, ks)
       for (i = 1; i <= n; i++) { k = ks[i]; split(k, p, "\t")
@@ -96,6 +117,9 @@ cmd_stats() {
       m = asorti(failstep, fs)
       if (m) { print ""; print "fails per step:"
         for (i = 1; i <= m; i++) { split(fs[i], p, "\t"); printf "  %-12s step %-5s %d\n", p[1], p[2], failstep[fs[i]] } }
+      if (rounds) { nrv = 0; for (r in rv) nrv++
+        print ""
+        printf "review (implement-task): %d runs with a reviewer, %d rounds (%d needs-fix); findings raised: error %d, warning %d, nit %d\n", nrv, rounds, fixrounds, rerr, rwarn, rnit }
       if (dn || dtot["escalated"]) { print ""
         printf "decisions: %d, by agent %d (%d%%), by human %d, agent then reversed %d; open choices escalated %d (not counted)\n", dn, dtot["agent"], dn ? 100 * dtot["agent"] / dn : 0, dtot["human"], dtot["reversed"], dtot["escalated"]
         printf "  %-10s %6s %6s %9s %10s\n", "class", "agent", "human", "reversed", "escalated"

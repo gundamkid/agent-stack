@@ -62,6 +62,8 @@ If something new appeared, the main thread reads it itself, in full, with `gh pr
 
 A review round is one reviewer verdict on one head. At most **three rounds** per PR: if the third round still has a blocking finding, stop fixing and hand the PR to the user with the open findings.
 
+Log one `5c` row per round: `$AGENT_STACK_DIR/bin/runlog add <run> <actor> <repo> implement-task 5c <ok|fail> "round <n>: verdict=approved|needs-fix error=<x> warning=<y> nit=<z>" "PR #<n>"`: `ok` for `approved`, `fail` for `needs-fix`. The counts are the findings newly filed in that round, by severity, so the sum over rounds is the total raised. Take them from the machine line on the reviewer's verdict comment, `<!-- review round=<n> head=<sha7> verdict=... error=<x> warning=<y> nit=<z> -->`. A verdict comment without that line: read the comment, count the findings yourself, and add a `decision` row `fact: no machine review line on PR #<n> round <r>`. No reviewer on the PR => no row.
+
 ### 5d. Handle comments
 
 For every comment, tell the user in one line whether it is **on scope** or **out of scope**, with the reason, then act:
@@ -94,13 +96,15 @@ Before merging, all three must hold. One fails => do not merge; say which and le
 
 Merge with one `git-ops` brief: confirm lines 1 and 2 itself and stop if either fails, then `gh pr merge <n> --merge` (no squash, no branch delete). Continue with Step 6 and tell the user in one line that the PR was merged on the reviewer's approval.
 
-Log with `$AGENT_STACK_DIR/bin/runlog add <run> <actor> <repo> ship decision agent "<what>" "<evidence>"`: one row per nit (`scope: fixed nit <summary>` or `scope: dropped nit <summary>, <reason>`) and one for the merge (`scope: merged PR #<n> on approval`, evidence = head sha). A merge the user later reverts gets a `reversed` row.
+Log with `$AGENT_STACK_DIR/bin/runlog add <run> <actor> <repo> implement-task decision agent "<what>" "<evidence>"` (run = this implement run): one row per nit (`scope: fixed nit <summary>` or `scope: dropped nit <summary>, <reason>`) and one for the merge (`scope: merged PR #<n> on approval`, evidence = head sha). A merge the user later reverts gets a `reversed` row.
 
 No reviewer verdict within the Step 5c window => do not merge; report and stop.
 
 ## Step 6 — After the merge
 
 When the PR is merged (by the user, or under Step 5e, or you see it merged when checking): confirm with `gh pr view <n> --json state`, then via `git-ops` set the Project Status to Ready to Release (match the option name case-insensitively; if none or ambiguous, stop and show the option list). Report it in one line. Leave the issue open unless the user says otherwise.
+
+Log the `ship` row on the issue's write-task run: find its run id with `grep -wF '<issue URL>' "$($AGENT_STACK_DIR/bin/runlog path)" | awk -F'\t' '$5 == "write-task" {print $2}' | sort -u` (the URL is in that run's evidence; no match => no `ship` row, say so in one line), then `$AGENT_STACK_DIR/bin/runlog add <write-task run> <actor> <repo> write-task ship <ok|fail> "PR #<n> merged" "<PR url>"`. `fail` if this implement run logged any `ac-changed` or `ac-deferred` row, else `ok`.
 
 In the same `git-ops` brief, return the primary checkout to `develop` so the user can inspect it for quick checks: working tree must be clean (if dirty, stop and report; never stash or discard), `git checkout develop`, `git fetch origin` then `git pull --ff-only origin develop`. Then prove local equals remote: `git rev-parse develop origin/develop` must print the same sha, and `git rev-list --left-right --count develop...origin/develop` must print `0	0` (no ahead, no behind). If not equal, stop and report; never reset or force. Do not delete the merged feature branch (kept until the gitflow Post-release cleanup). Report the current branch, the shared sha and the `0 0` result in one line.
 

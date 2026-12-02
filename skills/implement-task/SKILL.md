@@ -121,3 +121,26 @@ Not done / open: <items or "none">
 To verify: <human steps>
 Next (not done yet): <profile line>
 ```
+
+## Log
+
+One row per step with `$AGENT_STACK_DIR/bin/runlog add`: run id `<YYYYMMDD>-implement-task-<N|KEY>`
+(issue number or Jira key), skill `implement-task`, step = the step number of this file (a profile
+sub-step such as `5c` keeps its number). A step that found a problem is `fail` even when fixed in
+the same run; the fix is a second row. Both profiles log. Start the run log at Step 1; add one `end`
+row when the run stops (`ok` = every AC verified or `needs human` and the PR is open or the profile's
+last step is done, `fail` = the run stopped on a failure).
+
+- `gate` row at Step 3a: `approved`, `edited` when the user adjusted the plan, `rejected`.
+- `decision` rows for every choice made during the run: `agent` when you settled it yourself (a
+  fact you measured, a decide-and-log item), `escalated` when you found an open choice and stopped
+  (always for a `contract:` or `product:` choice), `human` when the user answered it, `reversed` when
+  the user later changed something you had decided. Start `what` with the class: `fact:`, `design:`,
+  `contract:`, `product:` or `scope:`.
+- AC changes: after the plan is approved, log a `decision` row `scope: ac-changed <AC>` when an AC
+  text is edited, added or removed, and `scope: ac-deferred <AC>` when an AC moves to another issue
+  or becomes `needs human` outside the plan. Evidence = the issue.
+- Review rows (profile Step 5c) only when the PR has a reviewer.
+- `ship` row on the write-task run (profile Step 6): see the profile.
+
+Never read the log file raw; use `runlog show <run>` and `runlog stats`.

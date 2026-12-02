@@ -12,13 +12,15 @@ Canonical skills, agents, rules, hooks and templates for every agent harness. Se
 
 ## Git Workflow
 
-Trunk-based, single maintainer. Overrides the `gitflow` skill defaults for this repo.
+GitHub flow, single maintainer. Overrides the `gitflow` skill defaults for this repo.
 
-- **Protected branches:** none
-- **Work branch:** `main` (no `develop`, no feature branches required)
-- **Commit and push:** directly to `main` is allowed. Still: explicit-path staging, Conventional
-  Commits, no force-push, no attribution lines.
-- **Releases / tags:** none
+- **Protected branches:** none. `main` is public: forks install from it.
+- **Work branch:** one branch per change off `main` (`feat/`, `fix/`, `docs/`, `chore/`); no `develop`.
+- **Local test:** check the branch out in the primary checkout (the one `bin/init link` points at),
+  never a worktree, and run the changed skill on real work before the PR is merged.
+- **Merge:** PR into `main`, merged on the user's go. Explicit-path staging, Conventional Commits,
+  no force-push, no attribution lines.
+- **Releases / tags:** none.
 
 ## Rules
 

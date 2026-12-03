@@ -166,8 +166,9 @@ Add or update the row in the epic's **Issue con** table (file write).
 One row per step with `$AGENT_STACK_DIR/bin/runlog add` (run id
 `<YYYYMMDD>-write-task-<slug>`, same id in `task` and `post`). A step that found a problem is
 `fail` even when fixed in the same run; the fix is a second row. The main thread adds the `gate`
-row (`approved` / `edited` / `rejected`, with the number of AC changed) and, when the task is later
-shipped, a `ship` row (runlog step name, unchanged): `ok` when no AC had to change during the work, `fail` when one did.
+row (`approved` / `edited` / `rejected`, with the number of AC changed). The `ship` row (runlog step
+name, unchanged) is not written here: `implement-task` adds it to this run when the task ships, `ok`
+when no AC had to change during the work, `fail` when one did.
 
 Every choice made during the run also gets a `decision` row: `agent` when you settled it yourself
 (a fact you measured, a decide-and-log item), `escalated` when you found an open choice and stopped

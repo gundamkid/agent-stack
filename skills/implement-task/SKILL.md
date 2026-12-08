@@ -136,7 +136,10 @@ last step is done, `fail` = the run stopped on a failure).
 Before the `end` row, run `runlog show <run>` and add any missing row for Steps 1-5 (a step you
 skipped gets `skip` with the reason). The `end` row may come before Step 6: a run that stops with
 the PR open and waiting for the user is `end ok`; the Step 6 row and the `ship` row follow when you
-see the merge, in this session or a later one. A merge nobody sees gets no Step 6 row.
+see the merge, in this session or a later one. A merge nobody sees gets no Step 6 row. A later
+session does not know the run id (its date is the day the run started): take it from the log with
+`awk -F'\t' '$2 ~ /-implement-task-<N|KEY>$/ {print $2}' "$($AGENT_STACK_DIR/bin/runlog path)" | sort -u | tail -1`
+(the latest run of this ticket).
 
 - `gate` row at Step 3a: `approved`, `edited` when the user adjusted the plan, `rejected`.
 - `decision` rows for every choice made during the run: `agent` when you settled it yourself (a

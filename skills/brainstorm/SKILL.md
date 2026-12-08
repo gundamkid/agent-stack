@@ -111,7 +111,9 @@ stays open: say so and stop; do not hand a guess to `write-task`.
 One row per step with `$AGENT_STACK_DIR/bin/runlog add` (run id
 `<YYYYMMDD>-brainstorm-<slug>`). `fail` on step 5 = a question you asked the user that an
 experiment could have answered, or a decision the user reopened later. The `gate` row records the
-user's verdict on the decisions.
+user's verdict on the decisions. End the run with one `end` row: `ok` when the epic doc or
+decisions block is written and the user approved it, `fail` when the run stopped without it (say
+why in `what`).
 
 Every choice made during the run also gets a `decision` row: `agent` when you settled it yourself
 (a fact you measured, a decide-and-log item), `human` when the user had to be asked, `reversed`

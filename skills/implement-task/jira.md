@@ -68,7 +68,7 @@ Steps:
 
 When the user says it is merged, verify on the staging worktree: pull it, refresh `node_modules` per the bootstrap rules (fresh `npm ci` when dependencies changed), run the build and the e2e there. Staging verification beyond that, and any Jira step, is the user's.
 
-When the staging verification above is done, log the `ship` row on the ticket's write-task run: find its run id with `grep -wF '<KEY>' "$($AGENT_STACK_DIR/bin/runlog path)" | awk -F'\t' '$5 == "write-task" {print $2}' | sort -u` (no match => no row, say so in one line), then `$AGENT_STACK_DIR/bin/runlog add <write-task run> <actor> <repo> write-task ship <ok|fail> "staging verified" "<staging PR url>"`. `fail` if this implement run logged any `ac-changed` or `ac-deferred` row, else `ok`. This profile has no review-watch step, so no `5c` rows.
+When the staging verification above is done, log the `ship` row on the ticket's write-task run: find its run id with `grep -wF '<KEY>' "$($AGENT_STACK_DIR/bin/runlog path)" | awk -F'\t' '$5 == "write-task" {print $2}' | sort -u` (no match => no `ship` row: log `$AGENT_STACK_DIR/bin/runlog add <run> <actor> <repo> implement-task decision agent "fact: no write-task run for <KEY>" "<KEY>"` on this implement run instead), then `$AGENT_STACK_DIR/bin/runlog add <write-task run> <actor> <repo> write-task ship <ok|fail> "staging verified" "<staging PR url>"`. `fail` if this implement run logged any `ac-changed` or `ac-deferred` row, else `ok`. The `ship` row goes on the write-task run only, never on this implement run. This profile has no review-watch step, so no `5c` rows.
 
 ## Step 7 — notify lines
 

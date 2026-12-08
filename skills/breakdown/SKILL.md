@@ -80,7 +80,8 @@ The user approves the list (and the epic, if it is still `discuss`). Then run `w
 
 Runs in the `task-writer` agent (`breakdown` mode) or the main thread. One row per step with
 `$AGENT_STACK_DIR/bin/runlog add` (run id `<YYYYMMDD>-breakdown-<slug>`). The main thread
-adds the `gate` row with the user's verdict and the number of units changed.
+adds the `gate` row with the user's verdict and the number of units changed. End the run with one
+`end` row: `ok` when the user approved the Issue con table, `fail` when the run stopped without it.
 
 Every choice made during the run also gets a `decision` row: `agent` when you settled it yourself
 (a fact you measured, a decide-and-log item), `human` when the user had to be asked, `reversed`

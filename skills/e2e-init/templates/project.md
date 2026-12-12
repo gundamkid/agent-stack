@@ -34,7 +34,7 @@ feature files. Read the matching feature file before driving a change. Maintaine
 
 ## Safety
 
-- allow_writes: false   (cases with `writes: true` are skipped; `drive` and the spec helper block every non-GET request except a GraphQL query, and `drive` lists what it blocked; a read the app sends as a non-GraphQL POST is blocked too, note it in Gotchas)
+- allow_writes: false   (cases with `writes: true` are skipped; `drive` and the spec helper block every non-GET request to the app's site except a GraphQL query, and `drive` lists it under `blocked`; a read the app sends as a non-GraphQL POST is blocked too, note it in Gotchas. A write to another host, such as an analytics beacon, is answered with 204 inside the browser and never sent; `drive` lists it under `stubbed`)
 - safe_hosts: localhost, 127.0.0.1   (never run against production; `drive goto` refuses any origin other than BASE_URL)
 - test_accounts: none   (if needed, list env var NAMES only, never values)
 

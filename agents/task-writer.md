@@ -62,8 +62,9 @@ counterexample, a lint error), even when you then fixed it: log the fail, then t
 Not a fail: a Verify that fails the expected way on the base branch (write-task step 5 table, row 1)
 is `ok`; a check-task FAIL caused only by `TODO(open)` lines is `skip` ("blocked by <n> open
 choices"), since each open choice already has its `escalated` decision row. The `post` step's row
-carries the posted issue's URL as evidence (Jira: the key), one row per issue when a run posts
-several: `implement-task` finds this run by it to add the `ship` row. End
+carries the posted issue's URL alone as evidence (Jira: the key), one row per issue when a run posts
+several: the release skill finds this run by it to add the `ship` row, and `runlog add` refuses
+anything else on that row. End
 every run with a row for step `end`: `ok` when the mode's output exists, `fail` when you stopped.
 Every choice you make along the way (which AC to add, which file is in scope, how to read an
 ambiguous line of the source) also gets a row with step `decision` and result `agent`, `what`

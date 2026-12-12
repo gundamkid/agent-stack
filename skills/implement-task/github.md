@@ -102,9 +102,11 @@ No reviewer verdict within the Step 5c window => do not merge; report and stop.
 
 ## Step 6 — After the merge
 
+The run stops with the PR still open (not merged under Step 5e): log `wait merge` with the PR url and stop (`SKILL.md` `## Log`). Step 6 and the `end` row follow when you see the merge, in this session or a later one; a merge nobody sees is closed by `release-to-production`.
+
 When the PR is merged (by the user, or under Step 5e, or you see it merged when checking): confirm with `gh pr view <n> --json state`, then via `git-ops` set the Project Status to Ready to Release (match the option name case-insensitively; if none or ambiguous, stop and show the option list). Report it in one line. Leave the issue open unless the user says otherwise.
 
-Log the `ship` row on the issue's write-task run: find its run id with `awk -F'\t' -v k='<issue URL>' '$5 == "write-task" && $6 == "9" && $9 == k {print $2}' "$($AGENT_STACK_DIR/bin/runlog path)" | sort -u` (the write-task post row, step 9, carries the issue URL as its whole evidence; a run that only mentions the issue does not match). No match, or more than one run => no `ship` row: log `$AGENT_STACK_DIR/bin/runlog add <run> <actor> <repo> implement-task decision agent "fact: <0|count> write-task runs for #<n>" "<issue URL>"` on this implement run instead. One run => `$AGENT_STACK_DIR/bin/runlog add <write-task run> <actor> <repo> write-task ship <ok|fail> "PR #<n> merged" "<PR url>"`. `fail` if this implement run logged any `ac-changed` or `ac-deferred` row, else `ok`. The `ship` row goes on the write-task run only, never on this implement run.
+Log the `6` row, then the `end ok` row (`"PR #<n> merged, Status Ready to Release"`, evidence = the merge sha). No `ship` row: `release-to-production` writes it when the task ships.
 
 In the same `git-ops` brief, return the primary checkout to `develop` so the user can inspect it for quick checks: working tree must be clean (if dirty, stop and report; never stash or discard), `git checkout develop`, `git fetch origin` then `git pull --ff-only origin develop`. Then prove local equals remote: `git rev-parse develop origin/develop` must print the same sha, and `git rev-list --left-right --count develop...origin/develop` must print `0	0` (no ahead, no behind). If not equal, stop and report; never reset or force. Do not delete the merged feature branch (kept until the gitflow Post-release cleanup). Report the current branch, the shared sha and the `0 0` result in one line.
 

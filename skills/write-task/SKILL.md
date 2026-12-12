@@ -170,10 +170,11 @@ the expected way (step 5 table, row 1) is `ok`; a check-task FAIL caused only by
 is `skip` ("blocked by <n> open choices"), since each open choice already has its `escalated`
 decision row. The main thread adds the `gate`
 row (`approved` / `edited` / `rejected`, with the number of AC changed). The `ship` row (runlog step
-name, unchanged) is not written here: `implement-task` adds it to this run when the task ships, `ok`
-when no AC had to change during the work, `fail` when one did. To let it find this run, the step 9
-post row carries the posted issue's URL as evidence (Jira: the key), one row per issue when a run
-posts several.
+name, unchanged) is not written here: the release skill (`release-to-production`, `release-ticket`)
+adds it to this run when the task ships, `ok` when no AC had to change during the work, `fail` when
+one did. To let it find this run, the step 9 post row carries the posted issue's URL alone as
+evidence (Jira: the key), one row per issue when a run posts several; `runlog add` refuses
+anything else on that row.
 
 Every choice made during the run also gets a `decision` row: `agent` when you settled it yourself
 (a fact you measured, a decide-and-log item), `escalated` when you found an open choice and stopped

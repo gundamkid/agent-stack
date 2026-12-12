@@ -109,6 +109,13 @@ Ask `yes` / `adjust: ...`. Iterate until approved. From here on, run to the end.
 
 Deploy green: move every item included in this release from "Ready to Release" to "Done" (option names matched case-insensitively from the Release section). No issue comments, the CHANGELOG is the record. Option missing or ambiguous: stop and list the options.
 
+## Step 8b — Run log
+
+Release is where every merge is seen, so it closes the implement runs nobody closed and logs the `ship` rows. For each included task with an issue number `N`, with `$AGENT_STACK_DIR/bin/runlog add` (actor = `<harness>/<model>` of this session, repo = the repo's `name` in `$AGENT_STACK_DIR/registry/repos.yaml`). `runlog path` fails (no log configured) => skip this step and say so in the report. Main thread, no `git-ops`; it is a local file append.
+
+1. Implement run: `awk -F'\t' '$4 == "<repo>" && $5 == "implement-task" && $2 ~ /-implement-task-<N>$/ {print $2}' "$($AGENT_STACK_DIR/bin/runlog path)" | sort -u | tail -1`. It has no `end` row => `runlog add <run> <actor> <repo> implement-task end ok "PR #<n> merged, closed at release <tag>" "<PR url>"`. No implement run => nothing here.
+2. Write-task run: `awk -F'\t' -v k='<issue URL>' '$5 == "write-task" && $6 == "9" && $9 == k {print $2}' "$($AGENT_STACK_DIR/bin/runlog path)" | sort -u` (the post row carries the issue URL alone as evidence). Exactly one run, and no `ship` row with this PR url on it yet => `runlog add <write-task run> <actor> <repo> write-task ship <ok|fail> "shipped in <tag>, PR #<n>" "<PR url>"`: `fail` when the implement run has a `scope: ac-changed` or `scope: ac-deferred` decision row, else `ok`. No run or several => no `ship` row; if there is an implement run, log `runlog add <implement run> <actor> <repo> implement-task decision agent "fact: <0|count> write-task runs for #<N>" "<issue URL>"` on it instead.
+
 ## Step 9 — Cleanup
 
 Invoke the `clean-up-post-release` skill with the version. It deletes merged branches and returns the checkout to the latest `develop`.
@@ -122,6 +129,7 @@ Release PR: <url> merged <sha>   Tag: <tag> -> <sha>
 Deploy: <workflow> <success | failed: step>   Other tag runs: <name result ...>
 Smoke: <url status time ...>   Migrations: <not in release | user to confirm on server>
 Back-merge PR: <url> merged
+Run log: <n> implement runs closed, <n> ship rows, <n> tasks without a write-task run | skipped: <reason>
 Cleanup: <summary from clean-up-post-release>
 Warnings / open: <items or "none">
 ```

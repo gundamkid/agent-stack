@@ -29,10 +29,40 @@ function isWrite(req) {
   return !(ops.length && ops.every((o) => o && typeof o.query === 'string' && !writesGraphql(o.query)));
 }
 
-// Blocks data writes (see isWrite) unless E2E_ALLOW_WRITES=1.
+// Where a write goes while allow_writes is false. To the app's own site (the E2E_BASE_URL host without a
+// leading `www.`, or a subdomain of it): aborted, so the app shows its failure path and drive lists it under
+// `blocked`. To any other host (an analytics beacon such as GA4 `/g/collect`, a third-party widget):
+// answered inside the browser with 204, so nothing leaves the machine, the page logs no network error and
+// analytics gets no test traffic; drive lists it under `stubbed`.
+function appSite() {
+  try { return new URL(process.env.E2E_BASE_URL || 'http://localhost:3000').hostname.replace(/^www\./, ''); }
+  catch { return ''; }
+}
+function isAppSite(url) {
+  const site = appSite();
+  let host;
+  try { host = new URL(url).hostname; } catch { return true; }
+  return !site || host === site || host.endsWith(`.${site}`);
+}
+// 'continue' | 'abort' | 'stub' for one request.
+function writeAction(req) {
+  if (!isWrite(req)) return 'continue';
+  return isAppSite(req.url()) ? 'abort' : 'stub';
+}
+function applyWriteAction(route, action) {
+  if (action === 'abort') return route.abort('blockedbyclient');
+  if (action !== 'stub') return route.continue();
+  const origin = route.request().headers().origin;
+  return route.fulfill({
+    status: 204,
+    headers: origin ? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' } : {},
+  });
+}
+
+// Blocks data writes (see isWrite and writeAction) unless E2E_ALLOW_WRITES=1.
 async function guardWrites(page) {
   if (process.env.E2E_ALLOW_WRITES === '1') return;
-  await page.route('**/*', (route) => (isWrite(route.request()) ? route.abort('blockedbyclient') : route.continue()));
+  await page.route('**/*', (route) => applyWriteAction(route, writeAction(route.request())));
 }
 
 function collectConsoleErrors(page) {
@@ -50,4 +80,4 @@ async function attachConsoleErrors(testInfo, errors) {
   }
 }
 
-module.exports = { isWrite, guardWrites, collectConsoleErrors, attachConsoleErrors };
+module.exports = { isWrite, isAppSite, writeAction, applyWriteAction, guardWrites, collectConsoleErrors, attachConsoleErrors };

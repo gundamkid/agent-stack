@@ -42,6 +42,13 @@ gh issue view <n> --json number,title,body,state,labels,assignees,comments,miles
 gh project item-list <number> --owner <owner> --format json --limit 200   # filter content.number == <n>
 ```
 
+Filter with `--jq`, never by piping into `python3 -c`/`-e`. `gh project item-list` and `gh project view` accept `--jq`; a `python3 -c` one-liner is flagged as script execution and is blocked outright in unattended turns (e.g. a background-delegation result), so the `--jq` form works everywhere:
+
+```
+gh project item-list <number> --owner <owner> --format json --limit 200 \
+  --jq '.items[] | select(.content.number==<n>) | {number: .content.number, status: .status}'
+```
+
 From the item, read: Status, Priority, Size, Estimate, Iteration, Parent issue, Sub-issues progress. Also check linked PRs and sub-issues (`gh api repos/<repo>/issues/<n>/sub_issues`) if relevant.
 
 ## Step 3 — Summarize
@@ -55,6 +62,14 @@ Keep it short. Sections:
 - **Recent comments:** only if they change scope or decisions.
 
 Do not restate the whole body. Do not invent requirements.
+
+## Done check (parent / epic)
+
+When asked "is #n done / move it to Ready to Release", a parent issue is done only when every sub-issue has reached the terminal merge status (for boards that track merge-to-develop, that is `Ready to Release`). Do not trust the parent's own Status — it lags behind its sub-issues.
+
+1. Read the sub-issue list from the body (`## Sub-issues`) and fetch each one's Status via the `--jq` filter above.
+2. Cross-check with merged PRs: `gh pr list --repo <repo> --state all --json number,state,mergedAt,headRefName`, and confirm `git log origin/<base>` contains the merge commits. Board Status can be set by hand; `MERGED` plus the merge commit is ground truth.
+3. Board Status changes go through the project's `git-ops` subagent (repo AGENTS.md), not the main thread. Delegate the `gh project item-edit`, then verify by re-reading the item-list yourself — a subagent's "done" is a self-report, not a verified fact.
 
 ## Step 4 — Size and Estimate check
 

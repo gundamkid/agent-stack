@@ -67,6 +67,7 @@ agent-stack/
 ├── skills/                 one folder per skill, each with SKILL.md (+ references/templates)
 │   ├── brainstorm/  breakdown/  write-task/  read-task/  ticket-detail/  jira/
 │   ├── implement-task/     SKILL.md + github.md / jira.md (one flow per tracker)
+│   ├── review-pr/
 │   ├── release-to-production/  release-ticket/  clean-up-post-release/  gitflow/
 │   ├── how/  why/  teach/  recall/
 │   ├── e2e-init/           SKILL.md + templates/ copied into a project's e2e-test/
@@ -101,6 +102,7 @@ agent-stack/
 | `ticket-detail` | Same for a Jira ticket (Story Points). |
 | `jira` | Read, comment, edit and transition Jira issues. |
 | `implement-task` | Issue/ticket to PR: branch, approved plan, code, AC verified, PR. Stops before merge. |
+| `review-pr` | Reviews a PR against its issue by running it; fixed severity rubric, one verdict. Any harness. |
 | `gitflow` | Branch, commit-message, CHANGELOG, release and hotfix conventions. |
 | `release-to-production` | GitHub flow: version + CHANGELOG, release PR, tag, deploy watch, back-merge. |
 | `release-ticket` | Jira/Bitbucket flow: PR into release branch, release PR, cleanup. |
@@ -171,7 +173,16 @@ so check `ls ~/.claude/skills ~/.claude/agents` first. If you use another config
 After `git pull`, run the same `cp` commands again to update. Edit skills in the checkout, not in
 `~/.claude`, or the next copy overwrites your change.
 
-Other harnesses: copy `skills/` into whatever skills directory they read.
+Other harnesses: copy `skills/` into whatever skills directory they read. Hermes can read the checkout
+directly, so there is nothing to re-sync: list the skill folder in the profile's `config.yaml`
+(absolute path), then lock it, because Hermes may otherwise edit skills while it works:
+`hermes -p <profile> curator lock review-pr`.
+
+```yaml
+skills:
+  external_dirs:
+    - /home/<you>/projects/agent-stack/skills/review-pr
+```
 
 > Developing the stack itself? `bin/init link [DIR]` symlinks every skill and agent instead of
 > copying, so edits in the checkout take effect immediately. It never overwrites an existing file.

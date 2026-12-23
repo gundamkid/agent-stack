@@ -49,7 +49,7 @@ All following steps run inside that worktree.
 
 ## Step 5 — Staging PR, after the user's local test
 
-Gate: ask the user whether local testing is done and the staging PR should be opened. Do not open it before the answer. If the user is not ready, stop after Step 4; nothing is pushed.
+Gate: ask the user whether local testing is done and the staging PR should be opened. Do not open it before the answer. If the user is not ready, log `wait answer` ("waiting for the local test") and stop after Step 4; nothing is pushed.
 
 If there are no code commits (docs-only), skip staging, say so, and hand off to `release-ticket`.
 
@@ -63,10 +63,13 @@ Steps:
 3. Push (normal, no force).
 4. Create the Bitbucket PR into the staging branch, merge strategy merge_commit. Title `type(scope): summary (KEY)`. Description: Jira link, one line per change, how to verify on staging. No attribution lines.
 5. Do not merge, do not transition Jira, do not delete anything. The feature worktree stays for `release-ticket`.
+6. Log `wait merge` with the staging PR url and stop: the user merges it and verifies on staging.
 
 ## Step 6 — After the user merges the staging PR
 
 When the user says it is merged, verify on the staging worktree: pull it, refresh `node_modules` per the bootstrap rules (fresh `npm ci` when dependencies changed), run the build and the e2e there. Staging verification beyond that, and any Jira step, is the user's.
+
+When the staging verification above is done, log the `6` row, then the `end ok` row (`"staging verified"`, evidence = the staging PR url). No `ship` row: `release-ticket` writes it in mode `to-development`, and also closes the run with `end ok` when this step was never seen. This profile has no review-watch step, so no `5c` rows.
 
 ## Step 7 — notify lines
 

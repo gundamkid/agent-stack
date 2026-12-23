@@ -28,7 +28,10 @@ Trigger: the user says staging is merged and verified for KEY.
 1. Verify the staging PR (`<branch>-staging` -> `developTest`) is MERGED. Not merged => STOP and tell the user.
 2. Verify the feature branch (`feature/KEY` / `bug/KEY`, off `development`) still exists and its worktree is clean. Run the diff check against `origin/development`. If `development` moved, a normal PR is still fine; a rebase is not allowed unless the user asks.
 3. Push the feature branch (normal push, no force) and open the PR into `development`, merge strategy merge_commit. Title `type(scope): summary (KEY)`. Description: Jira link, one line per change, staging PR number, docs commits included. No attribution lines.
-4. Report the PR URL. Stop. The user merges.
+4. Run log (staging is verified, so the ticket has shipped from `implement-task`'s side), with `$AGENT_STACK_DIR/bin/runlog add` (actor = `<harness>/<model>` of this session, repo = the repo's `name` in `$AGENT_STACK_DIR/registry/repos.yaml`; `runlog path` fails => skip and say so):
+   - Implement run: `awk -F'\t' '$4 == "<repo>" && $5 == "implement-task" && $2 ~ /-implement-task-<key in lower case>$/ {print $2}' "$($AGENT_STACK_DIR/bin/runlog path)" | sort -u | tail -1`. It has no `end` row => `runlog add <run> <actor> <repo> implement-task end ok "staging verified, closed by release-ticket" "<staging PR url>"`.
+   - Write-task run: `awk -F'\t' -v k='<KEY>' '$5 == "write-task" && $6 == "9" && $9 == k {print $2}' "$($AGENT_STACK_DIR/bin/runlog path)" | sort -u`. Exactly one run, and no `ship` row with this staging PR url on it yet => `runlog add <write-task run> <actor> <repo> write-task ship <ok|fail> "staging verified" "<staging PR url>"`: `fail` when the implement run has a `scope: ac-changed` or `scope: ac-deferred` decision row, else `ok`. No run or several => no `ship` row; if there is an implement run, log `runlog add <implement run> <actor> <repo> implement-task decision agent "fact: <0|count> write-task runs for <KEY>" "<KEY>"` on it instead.
+5. Report the PR URL. Stop. The user merges.
 
 Hotfix (`hotfix/KEY` off `master`): after staging is verified, PR `hotfix/KEY` into `master`; once that PR is merged, a second PR `master` (or the hotfix branch) into `development` keeps them in sync. Do the second PR only after the user says the first is merged.
 

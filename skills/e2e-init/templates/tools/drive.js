@@ -4,9 +4,11 @@
 // Called through `tools/run.sh drive <command> [args]`; `run.sh drive help` lists the commands.
 // Every command prints one JSON line on stdout. Exit 0 ok, 1 the command failed on the page, 2 environment.
 // Unless E2E_ALLOW_WRITES=1, every request the page sends while a command runs is checked: any method other
-// than GET/HEAD/OPTIONS is aborted unless it is a GraphQL query, and the JSON line lists what was blocked.
+// than GET/HEAD/OPTIONS is a write unless it is a GraphQL query. A write to the app's own site is aborted and
+// listed under `blocked`; a write to another host (analytics beacon) is answered with 204 inside the browser
+// and listed once per method + URL path under `stubbed` (see writeAction in specs/_helpers.js).
 const { chromium } = require('@playwright/test');
-const { isWrite } = require('./specs/_helpers');
+const { writeAction, applyWriteAction } = require('./specs/_helpers');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +21,8 @@ const PORT = Number(process.env.DRIVE_CDP_PORT || 9333);
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:3000';
 const CDP = `http://127.0.0.1:${PORT}`;
 const ALLOW_WRITES = process.env.E2E_ALLOW_WRITES === '1';
-const BLOCKED = []; // writes aborted during this command, reported in its JSON line
+const BLOCKED = []; // writes to the app aborted during this command, reported in its JSON line
+const STUBBED = new Set(); // writes to other hosts answered with 204 during this command, one entry per method + URL path
 
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
 
@@ -53,8 +56,11 @@ Selectors are Playwright selectors. Prefer roles and ARIA names:
   'role=link[name="Next page"]'  'role=navigation[name="Pagination"]'  'text=No results'
 CSS works as a fallback: 'main h1'.`;
 
+function guarded() {
+  return { ...(BLOCKED.length ? { blocked: BLOCKED } : {}), ...(STUBBED.size ? { stubbed: [...STUBBED] } : {}) };
+}
 function out(obj, code = 0) {
-  if (BLOCKED.length) obj = { ...obj, blocked: BLOCKED };
+  obj = { ...obj, ...guarded() };
   process.stdout.write(JSON.stringify(obj) + '\n');
   process.exit(code);
 }
@@ -73,9 +79,13 @@ async function connect() {
     if (!ALLOW_WRITES) {
       await context.route('**/*', (route) => {
         const req = route.request();
-        if (!isWrite(req)) return route.continue();
-        BLOCKED.push(`${req.method()} ${req.url()}`);
-        return route.abort('blockedbyclient');
+        const action = writeAction(req);
+        if (action === 'abort') BLOCKED.push(`${req.method()} ${req.url()}`);
+        if (action === 'stub') {
+          const u = new URL(req.url());
+          STUBBED.add(`${req.method()} ${u.origin}${u.pathname}`);
+        }
+        return applyWriteAction(route, action);
       });
     }
     return { browser, page };
@@ -159,7 +169,7 @@ async function main() {
       case 'snapshot': {
         const target = args[0] ? page.locator(args[0]).first() : page.locator('body');
         const yaml = await target.ariaSnapshot({ timeout: 10000 });
-        process.stdout.write(JSON.stringify({ ok: true, ...(await info(page)), ...(BLOCKED.length ? { blocked: BLOCKED } : {}) }) + '\n' + yaml + '\n');
+        process.stdout.write(JSON.stringify({ ok: true, ...(await info(page)), ...guarded() }) + '\n' + yaml + '\n');
         process.exit(0); // the CDP connection would otherwise keep node alive
       }
       case 'text': {
